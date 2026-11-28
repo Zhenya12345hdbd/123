@@ -68,27 +68,31 @@ if (url.includes('/get_rooms.php')) {
     {
       id: 1,
       name: 'Команда разработки',
+      creator_id: 1, // <-- Вы создатель (сможете удалять группу и участников)
       members_count: 5,
+      member_ids: [1, 11, 12], // <-- для проверки зелёной точки онлайн
       member_avatars: [
         photo_user,
         photo_user,
-        null, // проверит подстановку вашего userPlaceholder
+        null,
         photo_user,
       ],
     },
     {
       id: 2,
       name: 'Дизайн и UI',
+      creator_id: 11, // <-- Создатель другой (вам будет доступен только выход)
       members_count: 3,
+      member_ids: [1, 11],
       member_avatars: [
         photo_user,
         photo_user,
         photo_user,
       ],
     },
-  
   ];
 }
+
 
   if (url.includes('get_friends.php')) return MOCK_FRIENDS;
 if (url.includes('get_friend_requests.php')) {

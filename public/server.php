@@ -193,11 +193,10 @@ if (($data['type'] ?? '') === 'forward_message') {
         }
 
         $messageId = (int)$this->pdo->lastInsertId();
-        echo "УСПЕХ! Сообщение переслано в комнату $roomId (isGroup: " . ($isGroup ? '1' : '0') . "), ID: $messageId\n";
 
         // 4. Формируем пакет для отправки клиентам
         $payload = json_encode([
-            'type'                 => 'file_batch_with_text',
+            'type'                 => !empty($rawFiles) ? 'file_batch_with_text' : 'message',
             'id'                   => $messageId,
             'from'                 => $me,
             'to'                   => $toUserId,
@@ -237,54 +236,56 @@ if (($data['type'] ?? '') === 'forward_message') {
     return;
 }
 
+
 // === УДАЛЕНИЕ СООБЩЕНИЯ ===
 if (($data['type'] ?? '') === 'delete_message') {
     $messageId = (int)($data['message_id'] ?? 0);
-    if (!$messageId || !$from->user_id) return;
+    $me = (int)$from->user_id;
+    if (!$messageId || !$me) return;
 
-    try {
-        // 1. Проверяем, что сообщение принадлежит тому, кто его удаляет
-        $stmt = $this->pdo->prepare("SELECT room_id FROM messages WHERE id = ? AND user_id = ?");
-        $stmt->execute([$messageId, $from->user_id]);
-        $msg = $stmt->fetch(PDO::FETCH_ASSOC);
+    // 1. Проверяем, что сообщение существует и принадлежит текущему пользователю
+    $stmt = $this->pdo->prepare("
+        SELECT m.room_id, r.user1_id, r.user2_id, r.is_group 
+        FROM messages m
+        JOIN rooms r ON m.room_id = r.id
+        WHERE m.id = ? AND m.user_id = ?
+    ");
+    $stmt->execute([$messageId, $me]);
+    $msg = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($msg) {
-            $roomId = (int)$msg['room_id'];
-            
-            // 2. Удаляем из БД
-            $this->pdo->prepare("DELETE FROM messages WHERE id = ?")->execute([$messageId]);
-            echo "Сообщение $messageId удалено\n";
+    if (!$msg) return;
 
-            // 3. Узнаем, кто второй участник, чтобы отправить ему команду
-            $stmt = $this->pdo->prepare("SELECT user1_id, user2_id FROM rooms WHERE id = ?");
-            $stmt->execute([$roomId]);
-            $room = $stmt->fetch(PDO::FETCH_ASSOC);
+    $roomId  = (int)$msg['room_id'];
+    $isGroup = (bool)$msg['is_group'];
 
-            $payload = json_encode([
-                'type' => 'message_deleted',
-                'message_id' => $messageId,
-                'room_id' => $roomId,
-            ]);
+    // 2. Удаляем сообщение из БД (и записи о прочтении, если есть)
+    $this->pdo->prepare("DELETE FROM message_reads WHERE message_id = ?")->execute([$messageId]);
+    $this->pdo->prepare("DELETE FROM messages WHERE id = ?")->execute([$messageId]);
 
-            // Отправляем себе (чтобы сообщение исчезло)
-            $from->send($payload);
+    $payload = json_encode([
+        'type'       => 'message_deleted',
+        'message_id' => $messageId,
+        'room_id'    => $roomId,
+    ]);
 
-            // Отправляем собеседнику (если он онлайн)
-            if ($room) {
-                $user1 = (int)$room['user1_id'];
-                $user2 = (int)$room['user2_id'];
-                $to_id = ($from->user_id === $user1) ? $user2 : $user1;
-
-                if (isset($this->users[$to_id])) {
-                    $this->users[$to_id]->send($payload);
-                }
+    // 3. Рассылаем событие удаления всем участникам комнаты
+    if ($isGroup) {
+        $stmtMem = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
+        $stmtMem->execute([$roomId]);
+        foreach ($stmtMem->fetchAll(PDO::FETCH_COLUMN) as $memberId) {
+            if (isset($this->users[(int)$memberId])) {
+                $this->users[(int)$memberId]->send($payload);
             }
         }
-    } catch (Exception $e) {
-        error_log("Delete message error: " . $e->getMessage());
+    } else {
+        $u1 = (int)$msg['user1_id'];
+        $u2 = (int)$msg['user2_id'];
+        if (isset($this->users[$u1])) $this->users[$u1]->send($payload);
+        if (isset($this->users[$u2])) $this->users[$u2]->send($payload);
     }
     return;
 }
+
 // === УДАЛЕНИЕ ИЗ ДРУЗЕЙ ===
 if (($data['type'] ?? '') === 'remove_friend') {
     $targetId = (int)($data['target_id'] ?? 0);

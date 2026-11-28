@@ -35,6 +35,7 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const chatRef = useRef(null);
   const activeRoomIdRef = useRef(null);
+  const [selectedIds, setSelectedIds] = useState([]);
 
   const currentUser = useMemo(
     () => JSON.parse(localStorage.getItem('chat_user') || 'null'),
@@ -68,6 +69,30 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
  
 
 
+const toggleSelectMessage = (msgId) => {
+  setSelectedIds((prev) =>
+    prev.includes(msgId) ? prev.filter((id) => id !== msgId) : [...prev, msgId]
+  );
+};
+
+// Сброс выделения
+const clearSelection = () => setSelectedIds([]);
+
+// Массовое удаление
+const handleBulkDelete = () => {
+  if (!window.confirm(`Удалить выбранные сообщения (${selectedIds.length})?`)) return;
+  selectedIds.forEach((id) => {
+    send({ type: 'delete_message', message_id: id });
+  });
+  clearSelection();
+};
+
+// Массовая пересылка
+const handleBulkForward = () => {
+  const selectedMsgs = messages.filter((m) => selectedIds.includes(m.id));
+  setMessageToForward(selectedMsgs);
+  clearSelection();
+};
 
   useEffect(() => {
     const loadRequests = async () => {
@@ -162,6 +187,7 @@ const handleDeleteMessage = (msgId) => {
   const { openRoom } = useChatRooms({ currentUser, activeRoomIdRef });
 
  const handleClientClick = async (userId, name, isGroup = false) => {
+  setSelectedIds([])
     await openRoom({
       userId,
       name,
@@ -227,18 +253,21 @@ const handleDeleteMessage = (msgId) => {
 
     if (!ok) alert('Нет соединения с чатом');
   };
-const handleForwardToFriend = (friendId, isGroup = false) => {
+ const handleForwardToFriend = (friendId, isGroup = false) => {
   if (!messageToForward) return;
 
-  send({
-    type: 'forward_message',
-    target_user_id: friendId,
-    is_group: isGroup,
-    original_message: messageToForward,
+  const list = Array.isArray(messageToForward) ? messageToForward : [messageToForward];
+
+  list.forEach((msg) => {
+    send({
+      type: 'forward_message',
+      target_user_id: friendId,
+      is_group: isGroup,
+      original_message: msg,
+    });
   });
 
   setMessageToForward(null);
-  alert('Сообщение переслано!');
 };
  const handleOpenForward = (msg) => {
   setMessageToForward(msg);
@@ -343,7 +372,11 @@ const handleKickMember = (roomId, targetUserId) => {
           friends={friends}
           onSendRequest={sendFriendRequest}
           friendRequests={friendRequests}
-     onHandleRequest={handleRequestAction}
+          onHandleRequest={handleRequestAction}
+          selectedIds={selectedIds}
+        clearSelection={clearSelection}
+        handleBulkForward={handleBulkForward}
+        handleBulkDelete={handleBulkDelete}
         />
 
         <MessageList
@@ -358,6 +391,8 @@ const handleKickMember = (roomId, targetUserId) => {
           onLoadOlder={loadOlder}
           onForwardMessage={handleOpenForward}
           onDeleteMessage={handleDeleteMessage}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelectMessage}
         />
 
         {activeRoomId && (

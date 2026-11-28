@@ -1340,3 +1340,32 @@ letter-spacing: 0px;
     height: 15px;
     border-radius: 50%;
 }
+
+.message_select_row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.message_select_row.message_selected {
+  background-color: rgba(78, 164, 246, 0.25);
+}
+
+.selection-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background-color: #222;
+  border-bottom: 1px solid #333;
+  color: #fff;
+}
+
+.selection-actions {
+  display: flex;
+  gap: 12px;
+}

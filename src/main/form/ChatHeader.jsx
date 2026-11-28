@@ -3,7 +3,7 @@ import '../main.css';
 import star from '../image/star.png';
 import peoople from '../image/peoople.png';
 import found from '../image/found.png';
-import ding from '../image/ding.png'
+import ding from '../image/ding.png';
 import three from '../image/three.png';
 import userPlaceholder from '../image/photo_user.avif';
 import add_friends from '../image/add_friend.png';
@@ -18,14 +18,18 @@ function ChatHeader({
   friends, 
   onSendRequest, 
   friendRequests, 
-  onHandleRequest // <-- Принимаем правильный пропс
+  onHandleRequest,
+  selectedIds = [],
+  clearSelection,
+  handleBulkForward,
+  handleBulkDelete,
 }) {
   const [query, setQuery] = useState('');
   const [showRequests, setShowRequests] = useState(false);
 
   const handleInputChange = (e) => {
     const value = e.target.value;
-    setShowRequests(false)
+    setShowRequests(false);
     setQuery(value);
     if (typeof onSearch === 'function') {
       onSearch(value);
@@ -37,11 +41,9 @@ function ChatHeader({
   };
 
   const handleRequestAction = (requestId, action) => {
-    // Вызываем функцию из main.jsx
     if (onHandleRequest) {
       onHandleRequest(requestId, action);
     }
-    // Убираем из локального UI (в main.jsx это тоже произойдет, но для мгновенного отклика)
     setShowRequests(false); 
   };
 
@@ -49,10 +51,23 @@ function ChatHeader({
     onClientClick(user.id, `${user.first_name} ${user.last_name}`);
     setQuery('');
     clearSearch();
-    
   };
 
-  return (
+  return selectedIds.length > 0 ? (
+    <div className="selection-header">
+      <button type="button" onClick={clearSelection}>
+        ✕ Отмена ({selectedIds.length})
+      </button>
+      <div className="selection-actions">
+        <button type="button" onClick={handleBulkForward}>
+          Переслать
+        </button>
+        <button type="button" onClick={handleBulkDelete} style={{ color: '#ff4d4f' }}>
+          Удалить
+        </button>
+      </div>
+    </div>
+  ) : (
     <div className="search_line">
       <div className="search">
         <div className="tag_now">
@@ -81,8 +96,7 @@ function ChatHeader({
         
         {/* Иконка колокольчика с заявками */}
         <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-          
-         {showRequests===true && friendRequests?.length > 0 && (
+          {showRequests === true && friendRequests?.length > 0 && (
             <div className="friend-requests-dropdown">
               <h4>Заявки в друзья</h4>
               {friendRequests.map(req => (
@@ -97,22 +111,21 @@ function ChatHeader({
               ))}
             </div>
           )}
- 
         </div>
-            <img 
-            src={ding} 
-            alt="Ding" 
-            className="small_img pointer"
-             onClick={() => {
-                setShowRequests(!showRequests);
-                setQuery(''); // <-- Очищаем поиск при открытии заявок
-                clearSearch(); // <-- Сбрасываем результаты поиска
-  }}  // <-- Открываем/закрываем
-          />
-          {/* Красная точка, если есть заявки */}
-          {friendRequests?.length > 0 && !showRequests && (
-             <div className="red_point red_point_ding"></div>
-          )}
+
+        <img 
+          src={ding} 
+          alt="Ding" 
+          className="small_img pointer"
+          onClick={() => {
+            setShowRequests(!showRequests);
+            setQuery('');
+            clearSearch();
+          }}
+        />
+        {friendRequests?.length > 0 && !showRequests && (
+          <div className="red_point red_point_ding"></div>
+        )}
         <img src={three} alt="Three dots" className="small_img pointer" />
         <div className="red_point red_point_three"></div>
 
@@ -143,7 +156,7 @@ function ChatHeader({
                         alt="add"
                         onClick={(e) => { 
                           e.stopPropagation(); 
-                          onSendRequest(u.id); // Отправляем заявку
+                          onSendRequest(u.id);
                         }} 
                       /> 
                     </div>

@@ -10,23 +10,24 @@ export function useWebSocket({
   onNewRequest,
   onRequestHandled,
   onFriendListUpdated,
-   onGroupListUpdated, // <-- 1. ДОБАВИЛИ В ПРОПСЫ
-  onGroupDeleted, // <-- ДОБАВЛЕНО В ПРОПСЫ
+  onGroupListUpdated,
+  onGroupDeleted,
 }) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef(null);
   const handlersRef = useRef({
-  onFriendListUpdated,
-  onGroupListUpdated,
-  onGroupDeleted,
-});
-useEffect(() => {
-  handlersRef.current = {
     onFriendListUpdated,
     onGroupListUpdated,
     onGroupDeleted,
-  };
-});
+  });
+
+  useEffect(() => {
+    handlersRef.current = {
+      onFriendListUpdated,
+      onGroupListUpdated,
+      onGroupDeleted,
+    };
+  });
 
   useEffect(() => {
     if (!currentUser) return;
@@ -115,7 +116,6 @@ useEffect(() => {
           break;
 
         case 'new_friend_request':
-          console.log('ПРИШЛА ЗАЯВКА ОТ СЕРВЕРА:', data);
           onNewRequest?.(data);
           break;
 
@@ -126,19 +126,16 @@ useEffect(() => {
         case 'message_deleted':
           onMessage({ type: 'message_deleted', message_id: data.message_id });
           break;
-          
+
         case 'friend_list_updated':
-          console.log('СЕРВЕР ОБНОВИЛ СПИСОК ДРУЗЕЙ');
           onFriendListUpdated?.();
           break;
 
         case 'group_list_updated':
-          console.log('СЕРВЕР ОБНОВИЛ СПИСОК ГРУПП');
           handlersRef.current.onGroupListUpdated?.(data);
           break;
 
         case 'group_deleted':
-          console.log('ГРУППА УДАЛЕНА ИЛИ ВЫ ИСКЛЮЧЕНЫ:', data.room_id);
           handlersRef.current.onGroupDeleted?.(data.room_id);
           break;
 
@@ -163,7 +160,7 @@ useEffect(() => {
     if (USE_MOCK) {
       if (payload.type === 'message' && payload.text) {
         onMessage({
-          id: Date.now(),
+          id: Date.now() + Math.random(),
           type: 'message',
           from: currentUser.id,
           room_id: payload.room_id,
@@ -173,7 +170,9 @@ useEffect(() => {
           is_read: 0,
           avatar_path: currentUser.avatar_path,
         });
+        return true;
       }
+
       if (payload.type === 'send_request') {
         setTimeout(() => {
           onNewRequest?.({
@@ -181,64 +180,76 @@ useEffect(() => {
             sender_id: 11,
             sender_name: 'Маша Машина',
             sender_avatar: null,
-            request_id: Date.now()
+            request_id: Date.now(),
           });
         }, 1000);
-        
-        
-      }
-      if (payload.type === 'create_group') {
-        setTimeout(() => onGroupListUpdated?.(), 200);
         return true;
       }
-      if (payload.type === 'delete_group' || payload.type === 'remove_group_member') {
-        setTimeout(() => onGroupDeleted?.(payload.room_id), 200);
-        return true;
-      }
-      if (payload.type === 'delete_message') {
-  setTimeout(() => {
-    onMessage({ type: 'message_deleted', message_id: payload.message_id });
-  }, 300);
-  return true;
-}
-       if (payload.type === 'forward_message') {
-  const original = payload.original_message;
-  
-  // Берем имя из оригинального сообщения (msg.username) или подставляем текущего пользователя
-  const originalSenderName = original.username || `${currentUser.first_name} ${currentUser.last_name}`;
-  
-  // Разделяем имя на части для forwarded_first_name и forwarded_last_name (если нужно)
-  const nameParts = originalSenderName.split(' ');
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
 
-  setTimeout(() => {
-    onMessage({
-      id: Date.now(),
-      type: 'file_batch_with_text',
-      from: currentUser.id,
-      to: payload.target_user_id,
-      room_id: activeRoomIdRef.current || 1,
-      username: `${currentUser.first_name} ${currentUser.last_name}`,
-      text: original.text,
-      file_paths: original.file_paths,
-      
-      // ПЕРЕДАЕМ ИМЯ И ВРЕМЯ, чтобы фронт их увидел
-      forwarded_from_id: original.from,
-      forwarded_first_name: firstName,
-      forwarded_last_name: lastName,
-      forwarded_from_name: originalSenderName, // на случай, если фронт ищет это поле
-      
-      forwarded_time: original.time || '12:00',
-      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      is_read: 0,
-      avatar_path: currentUser.avatar_path,
-    });
-  }, 300);
-}
+      if (payload.type === 'create_group') {
+        setTimeout(() => handlersRef.current.onGroupListUpdated?.(), 200);
+        return true;
+      }
+
+      if (payload.type === 'delete_group') {
+        setTimeout(() => handlersRef.current.onGroupDeleted?.(payload.room_id), 200);
+        return true;
+      }
+
+      if (payload.type === 'remove_group_member') {
+        if (payload.user_id && String(payload.user_id) !== String(currentUser.id)) {
+          setTimeout(() => handlersRef.current.onGroupListUpdated?.(), 200);
+        } else {
+          setTimeout(() => handlersRef.current.onGroupDeleted?.(payload.room_id), 200);
+        }
+        return true;
+      }
+
+      if (payload.type === 'delete_message') {
+        setTimeout(() => {
+          onMessage({ type: 'message_deleted', message_id: payload.message_id });
+        }, 150);
+        return true;
+      }
+
+      if (payload.type === 'forward_message') {
+        const original = payload.original_message;
+        const originalSenderName =
+          original.username || `${currentUser.first_name} ${currentUser.last_name}`;
+        const nameParts = originalSenderName.split(' ');
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ') || '';
+
+        const rawFiles = original.file_paths || original.image_paths || null;
+        const msgType =
+          Array.isArray(rawFiles) && rawFiles.length > 0 ? 'file_batch_with_text' : 'message';
+
+        setTimeout(() => {
+          onMessage({
+            id: Date.now() + Math.random(),
+            type: msgType,
+            from: currentUser.id,
+            to: payload.target_user_id,
+            room_id: activeRoomIdRef.current || 1,
+            username: `${currentUser.first_name} ${currentUser.last_name}`,
+            text: original.text,
+            file_paths: rawFiles,
+            forwarded_from_id: original.from,
+            forwarded_first_name: firstName,
+            forwarded_last_name: lastName,
+            forwarded_from_name: originalSenderName,
+            forwarded_time: original.time || '12:00',
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+            is_read: 0,
+            avatar_path: currentUser.avatar_path,
+            is_group: Boolean(payload.is_group),
+          });
+        }, 200);
+        return true;
+      }
+
       return true;
     }
-         
 
     const socket = socketRef.current;
     if (socket && socket.readyState === WebSocket.OPEN) {
