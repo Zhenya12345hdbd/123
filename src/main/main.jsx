@@ -67,7 +67,15 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   } = useChatHistory(currentUser);
   const { groups, loadGroups, isLoadingGroups } = useGroups(currentUser);
  
-
+useEffect(() => {
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape' && selectedIds.length > 0) {
+      setSelectedIds([]);
+    }
+  };
+  window.addEventListener('keydown', handleKeyDown);
+  return () => window.removeEventListener('keydown', handleKeyDown);
+}, [selectedIds.length]);
 
 const toggleSelectMessage = (msgId) => {
   setSelectedIds((prev) =>
@@ -257,14 +265,33 @@ const handleDeleteMessage = (msgId) => {
   if (!messageToForward) return;
 
   const list = Array.isArray(messageToForward) ? messageToForward : [messageToForward];
+  if (list.length === 0) return;
 
-  list.forEach((msg) => {
-    send({
-      type: 'forward_message',
-      target_user_id: friendId,
-      is_group: isGroup,
-      original_message: msg,
-    });
+  // 1. Склеиваем весь текст через перенос строки (подписывая авторов, если их несколько)
+  const uniqueSenders = [...new Set(list.map((m) => m.username || 'Пользователь'))];
+  const isMultipleAuthors = uniqueSenders.length > 1;
+
+  const combinedText = list
+    .filter((m) => m.text && m.text.trim() !== '')
+    .map((m) => (isMultipleAuthors ? `${m.username}: ${m.text}` : m.text))
+    .join('\n');
+
+  // 2. Собираем все файлы/картинки из выделенных сообщений в один общий массив
+  const combinedFiles = list.flatMap((m) => m.file_paths || m.image_paths || []);
+
+  // 3. Берём данные первого сообщения для шапки пересылки
+  const firstMsg = list[0];
+
+  send({
+    type: 'forward_message',
+    target_user_id: friendId,
+    is_group: isGroup,
+    original_message: {
+      ...firstMsg,
+      text: combinedText || null,
+      file_paths: combinedFiles.length > 0 ? combinedFiles : null,
+      forwarded_count: list.length, // можно использовать, чтобы показать «Переслано 3 сообщения»
+    },
   });
 
   setMessageToForward(null);

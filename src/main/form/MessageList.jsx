@@ -1,7 +1,7 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import '../main.css';
 import MessageItem from './MessageItem';
-import MessageContextMenu from './MessageContextMenu';
+
 
 function MessageList({
   messages,
@@ -11,13 +11,11 @@ function MessageList({
   hasMore,
   isLoadingMore,
   onLoadOlder,
-  onForwardMessage,
-  onDeleteMessage,
   selectedIds = [],
   onToggleSelect,
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
-  const [contextMenu, setContextMenu] = useState(null);
+
 
   const prevHeightRef = useRef(0);
   const prevFirstIdRef = useRef(null);
@@ -121,53 +119,27 @@ function MessageList({
               const isSelected = selectedIds.includes(msg.id);
 
               return (
-                <div
-                  key={msg.id}
-                  className={`message_select_row ${isSelected ? 'message_selected' : ''}`}
-                  onClick={() => {
-                    if (isSelectionMode && !isSystem) {
-                      onToggleSelect?.(msg.id);
-                    }
-                  }}
-                >
-                  {isSelectionMode && !isSystem && (
-                    <input type="checkbox" className="checkbox" checked={isSelected} readOnly />
-                  )}
-
-                  {/* 1. Исправлена закрывающая скобка тега */}
-                  <div style={{ flex: 1, pointerEvents: isSelectionMode ? 'none' : 'auto' }}>
+               
                     <MessageItem
-                      msg={msg}
-                      isMyMessage={isMyMessage}
-                      isSystem={isSystem}
-                      hasMedia={hasMedia}
-                      hasText={hasText}
-                      onMediaClick={handleMediaClick}
-                      onContextMenu={(msg, x, y, isMy) => {
-                        if (!isSelectionMode && !isSystem) {
-                          setContextMenu({ msg, x, y, isMy });
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
+                  key={msg.id}
+                  msg={msg}
+                  isMyMessage={isMyMessage}
+                  isSystem={isSystem}
+                  hasMedia={hasMedia}
+                  hasText={hasText}
+                  onMediaClick={handleMediaClick}
+                  isSelectionMode={isSelectionMode}
+                  isSelected={selectedIds.includes(msg.id)}
+                  onToggleSelect={onToggleSelect}
+                />
+                  
+                
               );
             })
           )}
         </div>
       </div>
-
-      {/* 2. Добавлен пропс onSelect */}
-     {contextMenu && (
-  <MessageContextMenu
-    x={contextMenu.x}
-    y={contextMenu.y}
-    onClose={() => setContextMenu(null)}
-    onSelect={() => onToggleSelect?.(contextMenu.msg.id)}
-    onForward={() => onForwardMessage(contextMenu.msg)}
-    onDelete={() => onDeleteMessage(contextMenu.msg.id)}
-  />
-)}
+ 
 
       {zoomedMedia && (
         <div className="zoom" onClick={() => setZoomedMedia(null)}>

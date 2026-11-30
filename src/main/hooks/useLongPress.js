@@ -1,17 +1,16 @@
 import { useRef } from 'react';
 
-export function useLongPress(onLongPress, onClick, { delay = 600 } = {}) {
+export function useLongPress(onLongPress, onClick, { delay = 500 } = {}) {
   const timerRef = useRef(null);
   const isLongPress = useRef(false);
 
   const start = (e) => {
-    // Если это не кнопка мыши (например, правая кнопка) — игнорируем
-    if (e.type === 'mousedown' && e.button !== 0) return;
-    
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+
     isLongPress.current = false;
     timerRef.current = setTimeout(() => {
       isLongPress.current = true;
-      onLongPress(e);
+      onLongPress?.(e);
     }, delay);
   };
 
@@ -23,20 +22,18 @@ export function useLongPress(onLongPress, onClick, { delay = 600 } = {}) {
   };
 
   const handleClick = (e) => {
-    // Если это было долгое нажатие, не вызываем обычный клик
     if (isLongPress.current) {
       isLongPress.current = false;
+      e.stopPropagation();
       return;
     }
-    if (onClick) onClick(e);
+    onClick?.(e);
   };
 
   return {
-    onMouseDown: start,
-    onMouseUp: clear,
-    onMouseLeave: clear,
-    onTouchStart: start,
-    onTouchEnd: clear,
+    onPointerDown: start,
+    onPointerUp: clear,
+    onPointerLeave: clear,
     onClick: handleClick,
   };
 }

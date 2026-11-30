@@ -1346,7 +1346,6 @@ letter-spacing: 0px;
   align-items: center;
   gap: 10px;
   padding: 4px 10px;
-  border-radius: 8px;
   transition: background-color 0.15s ease;
   cursor: pointer;
 }
@@ -1368,4 +1367,7 @@ letter-spacing: 0px;
 .selection-actions {
   display: flex;
   gap: 12px;
+}
+.checkbox{
+    display: none;
 }
