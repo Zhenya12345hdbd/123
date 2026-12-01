@@ -42,7 +42,7 @@ try {
 
     $fetchLimit = $limit + 1;
     $sql = "SELECT m.id, m.text, m.created_at, m.forwarded_time, m.forwarded_from_id, 
-               m.forwarded_first_name, m.forwarded_last_name, 
+               m.forwarded_first_name, m.forwarded_last_name, m.forwarded_messages,
                m.user_id AS from_user_id, m.room_id, m.is_read, m.file_paths,
                u.first_name, u.last_name, u.avatar_path
         FROM messages m 
@@ -75,17 +75,25 @@ try {
         if ($row['forwarded_time']) {
             $forwardedTime = date('H:i', strtotime($row['forwarded_time']));
         }
+$forwardedMessages = !empty($row['forwarded_messages'])
+            ? json_decode($row['forwarded_messages'], true)
+            : null;
 
         $username = trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? '')) ?: 'Пользователь';
         return [
-            'id'=>(int)$row['id'], 'text'=>$row['text'] ?? '', 'type'=>$type,
-            'from'=>(int)$row['from_user_id'], 'room_id'=>(int)$row['room_id'],
-            'is_read'=>(int)$row['is_read'], 'username'=>$username,
-            'avatar_path'=>$row['avatar_path'], 
-            'time'=>$time, 
-            'file_paths'=>$filePaths,
-            'forwarded_from_id' => $row['forwarded_from_id'] ? (int)$row['forwarded_from_id'] : null,
-            'forwarded_time'    => $forwardedTime,
+            'id'                   => (int)$row['id'],
+            'text'                 => $row['text'] ?? '',
+            'type'                 => $type,
+            'from'                 => (int)$row['from_user_id'],
+            'room_id'              => (int)$row['room_id'],
+            'is_read'              => (int)$row['is_read'],
+            'username'             => $username,
+            'avatar_path'          => $row['avatar_path'], 
+            'time'                 => $time, 
+            'file_paths'           => $filePaths,
+            'forwarded_messages'   => $forwardedMessages, // <-- добавили в ответ
+            'forwarded_from_id'    => $row['forwarded_from_id'] ? (int)$row['forwarded_from_id'] : null,
+            'forwarded_time'       => $forwardedTime,
             'forwarded_first_name' => $row['forwarded_first_name'],
             'forwarded_last_name'  => $row['forwarded_last_name'],
         ];

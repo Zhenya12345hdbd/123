@@ -212,41 +212,26 @@ export function useWebSocket({
         return true;
       }
 
-      if (payload.type === 'forward_message') {
-        const original = payload.original_message;
-        const originalSenderName =
-          original.username || `${currentUser.first_name} ${currentUser.last_name}`;
-        const nameParts = originalSenderName.split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        const rawFiles = original.file_paths || original.image_paths || null;
-        const msgType =
-          Array.isArray(rawFiles) && rawFiles.length > 0 ? 'file_batch_with_text' : 'message';
-
-        setTimeout(() => {
-          onMessage({
-            id: Date.now() + Math.random(),
-            type: msgType,
-            from: currentUser.id,
-            to: payload.target_user_id,
-            room_id: activeRoomIdRef.current || 1,
-            username: `${currentUser.first_name} ${currentUser.last_name}`,
-            text: original.text,
-            file_paths: rawFiles,
-            forwarded_from_id: original.from,
-            forwarded_first_name: firstName,
-            forwarded_last_name: lastName,
-            forwarded_from_name: originalSenderName,
-            forwarded_time: original.time || '12:00',
-            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-            is_read: 0,
-            avatar_path: currentUser.avatar_path,
-            is_group: Boolean(payload.is_group),
-          });
-        }, 200);
-        return true;
-      }
+     if (payload.type === 'forward_message') {
+  setTimeout(() => {
+    onMessage({
+      id: Date.now() + Math.random(),
+      type: 'message',
+      from: currentUser.id,
+      to: payload.target_user_id,
+      room_id: activeRoomIdRef.current || 1,
+      username: `${currentUser.first_name} ${currentUser.last_name}`,
+      text: '',
+      file_paths: null,
+      forwarded_messages: payload.forwarded_messages || [],
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      is_read: 0,
+      avatar_path: currentUser.avatar_path,
+      is_group: Boolean(payload.is_group),
+    });
+  }, 200);
+  return true;
+}
 
       return true;
     }

@@ -70,43 +70,63 @@ function MessageItem({
           </div>
 
           <div className="text_with_arrow">
-            {msg.forwarded_from_id && (
-              <div className={`forvated_message ${isMyMessage ? 'margin_right' : 'margin_left'}`}>
-                <div>
-                  <h2 className="name_user">
-                    {msg.forwarded_first_name} {msg.forwarded_last_name}
-                  </h2>
-                  <h4 className="time">{msg.forwarded_time}</h4>
-                </div>
-              </div>
-            )}
-            <div
-              className={`flex_row ${msg.forwarded_from_id ? 'margin_right' : ''} ${
-                isMyMessage ? '' : 'margin_left'
-              }`}
-            >
-              {hasMedia && <ImageGrid media={msg.file_paths} onMediaClick={onMediaClick} />}
+  {Array.isArray(msg.forwarded_messages) && msg.forwarded_messages.length > 0 ? (
+    /* Пересланные сообщения (1 или несколько) */
+    msg.forwarded_messages.map((item, idx) => {
+      const itemHasMedia = Array.isArray(item.file_paths) && item.file_paths.length > 0;
+      const itemHasText = item.text && item.text.trim() !== '';
 
-              {hasText && (
-                <p className={`text_message ${isMyMessage ? 'margin_right' : ''}`}>{msg.text}</p>
-              )}
-
-              {isMyMessage && (
-                <div className="message_arrow arrow-4">
-                  <span
-                    className={`arrow-4-right ${
-                      msg.is_read === 1 ? 'arrow-4-right_change_color' : ''
-                    }`}
-                  ></span>
-                  <span
-                    className={`arrow-4-right arrow-4-right_second ${
-                      msg.is_read === 1 ? 'arrow-4-right_change_color' : ''
-                    }`}
-                  ></span>
-                </div>
-              )}
+      return (
+        <div className='forward_message_style' key={item.id || idx}>
+          <div className={`forvated_message ${isMyMessage ? 'margin_right' : 'margin_left'}`}>
+            <div>
+              <h2 className="name_user">
+                {item.forwarded_first_name} {item.forwarded_last_name}
+              </h2>
+              <h4 className="time">{item.forwarded_time}</h4>
             </div>
           </div>
+
+          <div className={`flex_row ${isMyMessage ? 'margin_right' : 'margin_left'}`}>
+            {itemHasMedia && <ImageGrid media={item.file_paths} onMediaClick={onMediaClick} />}
+
+            {itemHasText && (
+              <p className={`text_message }`}>
+                {item.text}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    })
+  ) : (
+    /* Обычное сообщение */
+    <div className={`flex_row ${isMyMessage ? '' : 'margin_left'}`}>
+      {hasMedia && <ImageGrid media={msg.file_paths} onMediaClick={onMediaClick} />}
+
+      {hasText && (
+        <p className={`text_message ${isMyMessage ? 'margin_right' : ''}`}>{msg.text}</p>
+      )}
+    </div>
+  )}
+
+  {/* Галочки прочтения */}
+  {isMyMessage && (
+    <div className="message_arrow arrow-4">
+      <span
+        className={`arrow-4-right ${
+          msg.is_read === 1 ? 'arrow-4-right_change_color' : ''
+        }`}
+      ></span>
+      <span
+        className={`arrow-4-right arrow-4-right_second ${
+          msg.is_read === 1 ? 'arrow-4-right_change_color' : ''
+        }`}
+      ></span>
+    </div>
+  )}
+</div>
+
         </div>
 
         {isMyMessage && (

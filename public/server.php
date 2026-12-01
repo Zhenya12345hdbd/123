@@ -109,12 +109,14 @@ if (($data['type'] ?? '') === 'send_request') {
     return;
 }
 if (($data['type'] ?? '') === 'forward_message') {
-    $targetId = (int)($data['target_user_id'] ?? 0);
-    $isGroup  = (bool)($data['is_group'] ?? false);
-    $original = $data['original_message'] ?? null;
-    $me       = (int)$from->user_id;
+    $targetId          = (int)($data['target_user_id'] ?? 0);
+    $isGroup           = (bool)($data['is_group'] ?? false);
+    $forwardedMessages = $data['forwarded_messages'] ?? [];
+    $me                = (int)$from->user_id;
 
-    if (!$targetId || !$original || !$me) return;
+    if (!$targetId || !is_array($forwardedMessages) || empty($forwardedMessages) || !$me) {
+        return;
+    }
 
     try {
         $roomId   = 0;
@@ -124,11 +126,9 @@ if (($data['type'] ?? '') === 'forward_message') {
         if ($isGroup) {
             $roomId = $targetId;
 
-            // Проверяем, что отправитель состоит в группе
             $stmtCheck = $this->pdo->prepare("SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?");
             $stmtCheck->execute([$roomId, $me]);
             if (!$stmtCheck->fetch()) {
-                echo "ОШИБКА: Пользователь $me не состоит в группе $roomId\n";
                 return;
             }
         } else {
@@ -149,72 +149,45 @@ if (($data['type'] ?? '') === 'forward_message') {
             }
         }
 
-        // 2. Готовим данные оригинального сообщения
-        $text = $original['text'] ?? null;
-        $rawFiles = $original['file_paths'] ?? $original['image_paths'] ?? null;
-        $filePaths = !empty($rawFiles) ? json_encode($rawFiles) : null;
-        $originalSenderId = (int)($original['from'] ?? $me);
+        // 2. Сохраняем сообщение с JSON-массивом пересланных элементов
+        $jsonForwarded = json_encode($forwardedMessages, JSON_UNESCAPED_UNICODE);
 
-        // Получаем имя и фамилию автора оригинала
-        $stmt = $this->pdo->prepare("SELECT first_name, last_name FROM users WHERE id = ?");
-        $stmt->execute([$originalSenderId]);
-        $originalUser = $stmt->fetch(PDO::FETCH_ASSOC);
-        $originalSenderFirstName = $originalUser ? $originalUser['first_name'] : 'Пользователь';
-        $originalSenderLastName  = $originalUser ? $originalUser['last_name'] : '';
-
-        // Время оригинала
-        $originalTimeStr = $original['time'] ?? null;
-        if ($originalTimeStr && strlen($originalTimeStr) <= 5) {
-            $originalTime = date('Y-m-d') . ' ' . $originalTimeStr . ':00';
-        } else {
-            $originalTime = date('Y-m-d H:i:s');
-        }
-
-        // 3. Вставляем в БД
         $stmt = $this->pdo->prepare("
-            INSERT INTO messages (user_id, to_user_id, room_id, text, file_paths, forwarded_from_id, forwarded_time, forwarded_first_name, forwarded_last_name) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO messages (user_id, to_user_id, room_id, text, file_paths, forwarded_messages) 
+            VALUES (?, ?, ?, NULL, NULL, ?)
         ");
         $result = $stmt->execute([
             $me,
             $toUserId,
             $roomId,
-            $text,
-            $filePaths,
-            $originalSenderId,
-            $originalTime,
-            $originalSenderFirstName,
-            $originalSenderLastName
+            $jsonForwarded,
         ]);
 
         if (!$result) {
-            echo "ОШИБКА SQL: " . print_r($stmt->errorInfo(), true) . "\n";
+            error_log("FORWARD INSERT FAILED: " . print_r($stmt->errorInfo(), true));
             return;
         }
 
         $messageId = (int)$this->pdo->lastInsertId();
 
-        // 4. Формируем пакет для отправки клиентам
+        // 3. Формируем пакет для фронтенда
         $payload = json_encode([
-            'type'                 => !empty($rawFiles) ? 'file_batch_with_text' : 'message',
-            'id'                   => $messageId,
-            'from'                 => $me,
-            'to'                   => $toUserId,
-            'room_id'              => $roomId,
-            'username'             => $from->username,
-            'text'                 => $text,
-            'file_paths'           => $rawFiles,
-            'forwarded_from_id'    => $originalSenderId,
-            'forwarded_first_name' => $originalSenderFirstName,
-            'forwarded_last_name'  => $originalSenderLastName,
-            'forwarded_time'       => date('H:i', strtotime($originalTime)),
-            'time'                 => date('H:i'),
-            'avatar_path'          => $from->avatar_path,
-            'is_read'              => 0,
-            'is_group'             => $isGroup,
-        ]);
+            'type'               => 'message',
+            'id'                 => $messageId,
+            'from'               => $me,
+            'to'                 => $toUserId,
+            'room_id'            => $roomId,
+            'username'           => $from->username,
+            'text'               => '',
+            'file_paths'         => null,
+            'forwarded_messages' => $forwardedMessages,
+            'time'               => date('H:i'),
+            'avatar_path'        => $from->avatar_path,
+            'is_read'            => 0,
+            'is_group'           => $isGroup,
+        ], JSON_UNESCAPED_UNICODE);
 
-        // 5. Рассылаем: в группе — всем участникам, в личке — собеседнику и себе
+        // 4. Рассылка: всем участникам группы или собеседнику и себе в личке
         if ($isGroup) {
             $stmtMem = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
             $stmtMem->execute([$roomId]);
@@ -229,9 +202,8 @@ if (($data['type'] ?? '') === 'forward_message') {
             }
             $from->send($payload);
         }
-
     } catch (Exception $e) {
-        echo "ИСКЛЮЧЕНИЕ ПРИ ПЕРЕСЫЛКЕ: " . $e->getMessage() . "\n";
+        error_log("FORWARD ERROR: " . $e->getMessage());
     }
     return;
 }
