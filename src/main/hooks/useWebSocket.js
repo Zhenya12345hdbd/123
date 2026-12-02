@@ -204,6 +204,12 @@ export function useWebSocket({
         }
         return true;
       }
+      if (payload.type === 'add_group_members') {
+        setTimeout(() => {
+          handlersRef.current.onGroupListUpdated?.();
+        }, 200);
+        return true;
+      }
 
       if (payload.type === 'delete_message') {
         setTimeout(() => {

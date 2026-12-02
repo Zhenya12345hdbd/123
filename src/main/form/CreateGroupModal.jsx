@@ -26,7 +26,7 @@ function CreateGroupModal({ friends, onClose, onCreate }) {
         <h3>Создать группу</h3>
         <input 
           type="text" 
-          className="forward-search" 
+          className="search_user_input" 
           placeholder="Название группы..."
           value={name}
           onChange={e => setName(e.target.value)}

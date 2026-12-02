@@ -63,6 +63,58 @@ class Chat implements MessageComponentInterface {
     $this->broadcastStatus($from->user_id, true, $from);
     return;
 }
+
+if (($data['type'] ?? '') === 'add_group_members') {
+    $roomId     = (int)($data['room_id'] ?? 0);
+    $newMembers = $data['members'] ?? [];
+    $me         = (int)$from->user_id;
+
+    if (!$roomId || !is_array($newMembers) || empty($newMembers) || !$me) {
+        return;
+    }
+
+    try {
+        // 1. Проверяем, что группа существует и текущий пользователь — её создатель (user1_id)
+        $stmt = $this->pdo->prepare("SELECT user1_id FROM rooms WHERE id = ? AND is_group = 1");
+        $stmt->execute([$roomId]);
+        $creatorId = (int)$stmt->fetchColumn();
+
+        if (!$creatorId || $creatorId !== $me) {
+            $from->send(json_encode(['type' => 'error', 'text' => 'Только создатель может добавлять участников']));
+            return;
+        }
+
+        // 2. Добавляем новых участников (INSERT IGNORE защитит от дублей)
+        $insertStmt = $this->pdo->prepare("INSERT IGNORE INTO room_members (room_id, user_id) VALUES (?, ?)");
+        foreach ($newMembers as $memberId) {
+            $mId = (int)$memberId;
+            if ($mId > 0) {
+                $insertStmt->execute([$roomId, $mId]);
+            }
+        }
+
+        // 3. Получаем актуальный список всех участников группы
+        $stmtAll = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
+        $stmtAll->execute([$roomId]);
+        $allMembers = $stmtAll->fetchAll(PDO::FETCH_COLUMN);
+
+        // 4. Уведомляем всех участников (включая только что добавленных), чтобы обновился список групп
+        $payload = json_encode([
+            'type'    => 'group_list_updated',
+            'room_id' => $roomId,
+        ]);
+
+        foreach ($allMembers as $mId) {
+            if (isset($this->users[(int)$mId])) {
+                $this->users[(int)$mId]->send($payload);
+            }
+        }
+    } catch (Exception $e) {
+        error_log("ADD GROUP MEMBERS ERROR: " . $e->getMessage());
+    }
+    return;
+}
+
 if (($data['type'] ?? '') === 'send_request') {
     $targetId = (int)($data['target_id'] ?? 0);
     if (!$targetId || $targetId === $from->user_id) return;

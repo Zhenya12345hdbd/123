@@ -78,6 +78,14 @@ const toggleSelectMessage = (msgId) => {
 // Сброс выделения
 const clearSelection = () => setSelectedIds([]);
 
+const handleAddGroupMembers = (roomId, memberIds) => {
+  if (!isConnected || !memberIds.length) return;
+  send({
+    type: 'add_group_members',
+    room_id: roomId,
+    members: memberIds,
+  });
+};
 // Массовое удаление
 const handleBulkDelete = () => {
   if (!window.confirm(`Удалить выбранные сообщения (${selectedIds.length})?`)) return;
@@ -442,12 +450,14 @@ const handleKickMember = (roomId, targetUserId) => {
       {selectedGroupInfo && (
         <GroupInfoModal
           group={selectedGroupInfo}
+          friends={friends}
           currentUserId={currentUser?.id}
           onlineUsers={onlineUsers}
           onClose={() => setSelectedGroupInfo(null)}
           onKickMember={handleKickMember}
           onDeleteGroup={handleDeleteGroup}
           onLeaveGroup={handleLeaveGroup}
+          onAddMembers={handleAddGroupMembers}
         />
           )}
       </div>

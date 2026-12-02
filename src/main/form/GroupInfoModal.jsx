@@ -1,24 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import userPlaceholder from '../image/photo_user.avif'; // проверьте путь к заглушке
+import userPlaceholder from '../image/photo_user.avif';
 import { API } from '../../config';
 import { request } from '../api/request';
 import '../main.css';
+import delet from '../image/delete.png'
 
 function GroupInfoModal({
   group,
   currentUserId,
+  friends = [],
   onlineUsers = [],
   onClose,
   onKickMember,
+  onAddMembers,
   onDeleteGroup,
   onLeaveGroup,
 }) {
   const [members, setMembers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAddingMode, setIsAddingMode] = useState(false);
+  const [selectedToAdd, setSelectedToAdd] = useState([]);
 
   const isCreator = String(group?.creator_id) === String(currentUserId);
 
-  // Загружаем актуальный список участников при открытии модалки
   useEffect(() => {
     if (!group?.id) return;
     let cancelled = false;
@@ -44,16 +48,35 @@ function GroupInfoModal({
 
   if (!group) return null;
 
-  // Удаление отдельного участника создателем
+  // Друзья, которых ещё нет в этой группе
+  const memberIdsSet = new Set(members.map((m) => String(m.id)));
+  const availableFriends = friends.filter((f) => !memberIdsSet.has(String(f.id)));
+
+  const toggleFriendToAdd = (friendId) => {
+    setSelectedToAdd((prev) =>
+      prev.includes(friendId) ? prev.filter((id) => id !== friendId) : [...prev, friendId]
+    );
+  };
+
+  const handleConfirmAdd = () => {
+    if (selectedToAdd.length === 0) return;
+    onAddMembers?.(group.id, selectedToAdd);
+
+    // Мгновенно добавляем выбранных друзей в список участников модалки
+    const addedUsers = availableFriends.filter((f) => selectedToAdd.includes(f.id));
+    setMembers((prev) => [...prev, ...addedUsers]);
+
+    setSelectedToAdd([]);
+    setIsAddingMode(false);
+  };
+
   const handleKick = (member) => {
     if (window.confirm(`Удалить ${member.first_name} ${member.last_name} из группы?`)) {
       onKickMember?.(group.id, member.id);
-      // Сразу убираем из локального списка в модалке
       setMembers((prev) => prev.filter((m) => String(m.id) !== String(member.id)));
     }
   };
 
-  // Удаление всей группы (для создателя)
   const handleDelete = () => {
     if (window.confirm(`Удалить группу "${group.name}" для всех участников?`)) {
       onDeleteGroup?.(group.id);
@@ -61,7 +84,6 @@ function GroupInfoModal({
     }
   };
 
-  // Выход из группы (для обычного участника)
   const handleLeave = () => {
     if (window.confirm(`Выйти из группы "${group.name}"?`)) {
       onLeaveGroup?.(group.id);
@@ -73,107 +95,168 @@ function GroupInfoModal({
     <div className="modal-overlay" onClick={onClose}>
       <div className="forward-modal" onClick={(e) => e.stopPropagation()}>
         <div className="forward-header">
-          <h3>{group.name}</h3>
+          <h3>{isAddingMode ? 'Добавить участников' : group.name}</h3>
           <button onClick={onClose} className="close-btn">✕</button>
         </div>
 
-        <p style={{ color: '#888', fontSize: '13px', margin: '0 0 10px 0' }}>
-          Участники ({isLoading ? '...' : members.length})
-        </p>
-
-        <div className="forward-list">
-          {isLoading ? (
-            <p style={{ color: '#888', textAlign: 'center' }}>Загрузка участников...</p>
-          ) : members.length === 0 ? (
-            <p style={{ color: '#888', textAlign: 'center' }}>Нет участников</p>
-          ) : (
-            members.map((member) => {
-              const isMe = String(member.id) === String(currentUserId);
-              const isMemberCreator = String(member.id) === String(group.creator_id);
-              const isOnline = onlineUsers.some((id) => String(id) === String(member.id));
-
-              return (
-                <div key={member.id} className="forward-item" style={{ cursor: 'default' }}>
-                  <div className="forward-item-img-name">
-                    <div style={{ position: 'relative', display: 'inline-flex' }}>
-                      <img src={member.avatar_path || userPlaceholder} className='forward-item-img-create' alt="avatar" />
-                      <span
-                        className={`tochka ${isOnline ? 'online' : 'offline'}`}
-                        style={{ position: 'absolute', bottom: 0, right: 0 }}
+        {isAddingMode ? (
+          /* === РЕЖИМ ВЫБОРА НОВЫХ ДРУЗЕЙ === */
+          <>
+            <div className="forward-list">
+              {availableFriends.length === 0 ? (
+                <p style={{ color: '#888', textAlign: 'center', padding: '15px 0' }}>
+                  Все ваши друзья уже в этой группе
+                </p>
+              ) : (
+                availableFriends.map((f) => (
+                  <div
+                    key={f.id}
+                    className={`forward-item ${selectedToAdd.includes(f.id) ? 'selected' : ''}`}
+                    onClick={() => toggleFriendToAdd(f.id)}
+                  >
+                    <div className="forward-item-img-name">
+                      <img
+                        src={f.avatar_path || userPlaceholder}
+                        className="forward-item-img-create"
+                        alt="avatar"
                       />
+                      <span>{f.first_name} {f.last_name}</span>
                     </div>
-                    <div>
-                      <span>
-                        {member.first_name} {member.last_name} {isMe && '(Вы)'}
-                      </span>
-                      {isMemberCreator && (
-                        <div style={{ fontSize: '11px', color: '#4ea4f6' }}>Создатель</div>
+                    <input
+                      type="checkbox"
+                      className="checkbox"
+                      checked={selectedToAdd.includes(f.id)}
+                      readOnly
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className='two_buttons'>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddingMode(false);
+                  setSelectedToAdd([]);
+                }}
+               className='button_exit'
+              >
+                Назад
+              </button>
+              <button
+                type="button"
+                disabled={selectedToAdd.length === 0}
+                onClick={handleConfirmAdd}
+                className='button_exit'
+              
+              >
+                Пригласить ({selectedToAdd.length})
+              </button>
+            </div>
+          </>
+        ) : (
+          /* === ОБЫЧНЫЙ РЕЖИМ СПИСКА УЧАСТНИКОВ === */
+          <>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '10px',
+              }}
+            >
+              <span style={{ color: '#888', fontSize: '13px' }}>
+                Участники ({isLoading ? '...' : members.length})
+              </span>
+            </div>
+
+            <div className="forward-list">
+              {isLoading ? (
+                <p style={{ color: '#888', textAlign: 'center' }}>Загрузка участников...</p>
+              ) : members.length === 0 ? (
+                <p style={{ color: '#888', textAlign: 'center' }}>Нет участников</p>
+              ) : (
+                members.map((member) => {
+                  const isMe = String(member.id) === String(currentUserId);
+                  const isMemberCreator = String(member.id) === String(group.creator_id);
+                  const isOnline = onlineUsers.some((id) => String(id) === String(member.id));
+
+                  return (
+                    <div key={member.id} className="forward-item" style={{ cursor: 'default' }}>
+                      <div className="forward-item-img-name">
+                        <div style={{ position: 'relative', display: 'inline-flex' }}>
+                          <img
+                            src={member.avatar_path || userPlaceholder}
+                            className="forward-item-img-create"
+                            alt="avatar"
+                          />
+                          <span
+                            className={`tochka ${isOnline ? 'online' : 'offline'}`}
+                            style={{ position: 'absolute', bottom: 0, right: 0 }}
+                          />
+                        </div>
+                        <div>
+                          <span>
+                            {member.first_name} {member.last_name} {isMe && '(Вы)'}
+                          </span>
+                          {isMemberCreator && (
+                            <div style={{ fontSize: '11px', color: '#4ea4f6' }}>Создатель</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {isCreator && !isMe && (
+                       
+                          <div className='delete'>
+                        <img 
+                          src={delet} 
+                          alt="delete" 
+                          onClick={() => handleKick(member)}
+                        />
+                          </div>
+           
+                       
                       )}
                     </div>
-                  </div>
+                  );
+                })
+              )}
+            </div>
 
-                  {/* Кнопка исключения видна ТОЛЬКО создателю и только для других участников */}
-                  {isCreator && !isMe && (
+            <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'center' }}>
+              {isCreator ? (
+                <div>
+                  <button
+                      type="button"
+                      onClick={() => setIsAddingMode(true)}
+                     className='button_delete_account width'
+                    >
+                      + Добавить участников
+                    </button>
                     <button
                       type="button"
-                      onClick={() => handleKick(member)}
-                      style={{
-                        background: '#e74c3c',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '6px',
-                        padding: '5px 10px',
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                      }}
+                      onClick={handleDelete}
+                      className='button_delete_account width'
+                      
                     >
-                      Удалить
+                      Удалить группу
                     </button>
-                  )}
+                    
                 </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Нижняя кнопка действия в зависимости от роли */}
-        <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'flex-end' }}>
-          {isCreator ? (
-            <button
-              type="button"
-              onClick={handleDelete}
-              style={{
-                width: '100%',
-                background: '#e74c3c',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '10px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-              }}
-            >
-              Удалить группу
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleLeave}
-              style={{
-                width: '100%',
-                background: '#555',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '10px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-              }}
-            >
-              Выйти из группы
-            </button>
-          )}
-        </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLeave}
+                  className='button_exit'
+                
+                >
+                  Выйти из группы
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
