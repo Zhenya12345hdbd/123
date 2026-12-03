@@ -224,13 +224,13 @@ function GroupInfoModal({
               )}
             </div>
 
-            <div style={{ marginTop: '15px', display: 'flex', justifyContent: 'center' }}>
+            <div>
               {isCreator ? (
-                <div>
+                <div className='add_delete'>
                   <button
                       type="button"
                       onClick={() => setIsAddingMode(true)}
-                     className='button_delete_account width'
+                     className='button_delete_account width blue'
                     >
                       + Добавить участников
                     </button>

@@ -8,6 +8,9 @@ import three from '../image/three.png';
 import userPlaceholder from '../image/photo_user.avif';
 import add_friends from '../image/add_friend.png';
 import added_friend from '../image/added_friend.png';
+import { useEffect } from 'react';
+import { API } from '../../config';
+import { request } from '../api/request';
 
 function ChatHeader({ 
   onSearch, 
@@ -26,6 +29,7 @@ function ChatHeader({
 }) {
   const [query, setQuery] = useState('');
   const [showRequests, setShowRequests] = useState(false);
+  const [usersCount, setUsersCount] = useState(0);
 
   const handleInputChange = (e) => {
     const value = e.target.value;
@@ -35,6 +39,15 @@ function ChatHeader({
       onSearch(value);
     }
   };
+  useEffect(() => {
+  request(`${API.base}/get_users_count.php`)
+    .then((data) => {
+      if (data && typeof data.count === 'number') {
+        setUsersCount(data.count);
+      }
+    })
+    .catch((err) => console.error('Ошибка подсчёта пользователей:', err));
+}, []);
 
   const isFriend = (userId) => {
     return friends && friends.some(f => String(f.id) === String(userId));
@@ -76,7 +89,7 @@ function ChatHeader({
         </div>
         <div className="num">
           <img src={peoople} className="small_img" alt="People" />
-          <h3>1,093</h3>
+          <h3>{usersCount}</h3>
         </div>
       </div>
       
