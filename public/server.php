@@ -63,6 +63,66 @@ class Chat implements MessageComponentInterface {
     $this->broadcastStatus($from->user_id, true, $from);
     return;
 }
+if (($data['type'] ?? '') === 'profile_updated') {
+    $me         = (int)$from->user_id;
+    $firstName  = trim($data['first_name'] ?? '');
+    $lastName   = trim($data['last_name'] ?? '');
+    $avatarPath = $data['avatar_path'] ?? null;
+
+    if (!$me || $firstName === '') return;
+
+    // 1. Обновляем данные в самом объекте соединения (чтобы новые сообщения шли уже с новым именем/аватаркой)
+    $from->username    = trim($firstName . ' ' . $lastName);
+    $from->avatar_path = $avatarPath;
+
+    try {
+        $notifyUserIds = [];
+
+        // 2. Собираем ID всех друзей пользователя из JSON-колонки friends
+        $stmt = $this->pdo->prepare("SELECT friends FROM users WHERE id = ?");
+        $stmt->execute([$me]);
+        $friendsJson = $stmt->fetchColumn();
+        if ($friendsJson) {
+            $decoded = json_decode($friendsJson, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $fId) {
+                    $notifyUserIds[(int)$fId] = true;
+                }
+            }
+        }
+
+        // 3. Собираем ID всех участников общих групп (чтобы обновились мини-аватарки групп)
+        $stmtGroups = $this->pdo->prepare("
+            SELECT DISTINCT rm2.user_id 
+            FROM room_members rm1
+            JOIN room_members rm2 ON rm1.room_id = rm2.room_id
+            WHERE rm1.user_id = ? AND rm2.user_id != ?
+        ");
+        $stmtGroups->execute([$me, $me]);
+        foreach ($stmtGroups->fetchAll(PDO::FETCH_COLUMN) as $memberId) {
+            $notifyUserIds[(int)$memberId] = true;
+        }
+
+        // 4. Рассылаем уведомление всем онлайн-контактам
+        $payload = json_encode([
+            'type'        => 'user_profile_updated',
+            'user_id'     => $me,
+            'first_name'  => $firstName,
+            'last_name'   => $lastName,
+            'avatar_path' => $avatarPath,
+        ], JSON_UNESCAPED_UNICODE);
+
+        foreach (array_keys($notifyUserIds) as $targetId) {
+            if ($targetId !== $me && isset($this->users[$targetId])) {
+                $this->users[$targetId]->send($payload);
+            }
+        }
+    } catch (Exception $e) {
+        error_log("PROFILE UPDATED WS ERROR: " . $e->getMessage());
+    }
+    return;
+}
+
 
 if (($data['type'] ?? '') === 'add_group_members') {
     $roomId     = (int)($data['room_id'] ?? 0);

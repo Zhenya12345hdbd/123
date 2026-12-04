@@ -20,6 +20,7 @@ import { useFriends } from './hooks/useFriends';
 import { fetchFriendRequests } from './api/users';
 import { uploadImage } from './api/upload';
 import { useGroups } from './hooks/useGroups';
+import UserProfileModal from './form/UserProfileModal';
 
 
 
@@ -36,11 +37,12 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const chatRef = useRef(null);
   const activeRoomIdRef = useRef(null);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [showUserProfile, setShowUserProfile] = useState(false);
+  
 
-  const currentUser = useMemo(
-    () => JSON.parse(localStorage.getItem('chat_user') || 'null'),
-    []
-  );
+  const [currentUser, setCurrentUser] = useState(() =>
+  JSON.parse(localStorage.getItem('chat_user') || 'null')
+);
 
   const { friends, isLoading: isLoadingFriends, loadFriends } = useFriends(currentUser);
   const { users, searchResults, isSearching, search, clearSearch } = useUsers();
@@ -130,6 +132,13 @@ const handleBulkForward = () => {
 
       appendMessage(data);
     },
+    onUserProfileUpdated: (data) => {
+  loadFriends();
+  loadGroups();
+  if (String(activeChatId) === String(data.user_id)) {
+    setActiveChatName(`${data.first_name} ${data.last_name}`.trim());
+  }
+},
     onUnreadIncrement: incrementForUser,
     onStatus: ({ userId, isOnline }) => {
       setOnlineUsers((prev) =>
@@ -182,6 +191,17 @@ const handleDeleteMessage = (msgId) => {
   if (window.confirm('Удалить это сообщение?')) {
     send({ type: 'delete_message', message_id: msgId });
   }
+};
+const handleUserUpdated = (updatedUser) => {
+  setCurrentUser(updatedUser);
+  localStorage.setItem('chat_user', JSON.stringify(updatedUser));
+
+  send({
+    type: 'profile_updated',
+    first_name: updatedUser.first_name,
+    last_name: updatedUser.last_name,
+    avatar_path: updatedUser.avatar_path,
+  });
 };
 
 
@@ -378,6 +398,7 @@ const handleKickMember = (roomId, targetUserId) => {
         onDeleteGroup={handleDeleteGroup}
         onLeaveGroup={handleLeaveGroup}
         onOpenGroupInfo={(group) => setSelectedGroupInfo(group)}
+        onOpenProfile={() => setShowUserProfile(true)}
       />
 
       <div className="main_big">
@@ -460,6 +481,14 @@ const handleKickMember = (roomId, targetUserId) => {
           onAddMembers={handleAddGroupMembers}
         />
           )}
+          {showUserProfile && (
+  <UserProfileModal
+    user={currentUser}
+    onClose={() => setShowUserProfile(false)}
+    onUserUpdated={handleUserUpdated}
+  />
+)}
+
       </div>
     </div>
   );

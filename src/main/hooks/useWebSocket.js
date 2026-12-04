@@ -12,6 +12,7 @@ export function useWebSocket({
   onFriendListUpdated,
   onGroupListUpdated,
   onGroupDeleted,
+  onUserProfileUpdated
 }) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef(null);
@@ -19,6 +20,7 @@ export function useWebSocket({
     onFriendListUpdated,
     onGroupListUpdated,
     onGroupDeleted,
+    onUserProfileUpdated,
   });
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export function useWebSocket({
       onFriendListUpdated,
       onGroupListUpdated,
       onGroupDeleted,
+      onUserProfileUpdated,
     };
   });
 
@@ -110,7 +113,9 @@ export function useWebSocket({
           handleIncomingChat(normalized);
           break;
         }
-
+           case 'user_profile_updated':
+          handlersRef.current.onUserProfileUpdated?.(data);
+          break;
         case 'message_read':
           onMessage({ ...data, __read: true });
           break;

@@ -46,7 +46,8 @@ try {
             'first_name'  => $user['first_name'],
             'last_name'   => $user['last_name'],
             'avatar_path' => $user['avatar_path'],
-            'token'       => $token,   // ← фронт сохранит в localStorage
+            'token'       => $token, 
+            'created_at'  => $user['created_at'] ?? null,  // ← фронт сохранит в localStorage
         ]);
     } else {
         http_response_code(401);

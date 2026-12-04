@@ -5,6 +5,7 @@ import userPlaceholder from '../image/photo_user.avif';
 import { deleteAccount } from '../api/users';
 import UserCard from './userCard';
 import GroupCard from './group_card';
+import { useLongPress } from '../hooks/useLongPress';
 
 function Sidebar({
   onLogout,
@@ -22,9 +23,17 @@ function Sidebar({
   isLoadingGroups,
   onLeaveGroup,
   onDeleteGroup,
-  onOpenGroupInfo
+  onOpenGroupInfo,
+  onOpenProfile
 }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const profileLongPressProps = useLongPress(
+  () => {
+    onOpenProfile?.();
+  },
+  null, // обычный быстрый клик игнорируем (или можно передать другое действие)
+  { delay: 500 }
+);
 
   const handleDeleteAccount = async () => {
     const isConfirmed = window.confirm(
@@ -72,6 +81,7 @@ function Sidebar({
           src={currentUser.avatar_path || userPlaceholder}
           className="main_user_card"
           alt="Current User"
+          {...profileLongPressProps}
         />
         <div className="user_name">
           <p className="name_full">{currentUser.first_name} {currentUser.last_name}</p>
