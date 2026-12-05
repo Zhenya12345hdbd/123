@@ -359,7 +359,7 @@ letter-spacing: 0px;
 .pointer{
     cursor: pointer;
 }
-body.no-scroll {
+.no-scroll {
   overflow: hidden;
   position: fixed;
   width: 100%;

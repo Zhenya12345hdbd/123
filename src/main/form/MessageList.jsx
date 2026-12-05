@@ -15,6 +15,7 @@ function MessageList({
   selectedIds = [],
   onToggleSelect,
   swipeHandlers,
+  hide
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
   
@@ -97,9 +98,9 @@ function MessageList({
 
   return (
     <>
-      <div ref={chatRef} className="message_area"   onScroll={handleScroll}>
+      <div ref={chatRef}  className={`message_area ${hide === true ? 'no-scroll' : ''}`}   onScroll={handleScroll}>
         
-        <div className="messages" {...swipeHandlers}>
+        <div className="messages" {...swipeHandlers} >
           
           {isLoadingMore && (
             <div style={{ textAlign: 'center', color: '#888', padding: '8px' }}>

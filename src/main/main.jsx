@@ -451,6 +451,7 @@ const handleBurger = () => {
           onToggleSelect={toggleSelectMessage}
           handleBurger = {handleBurger}
           swipeHandlers = {swipeHandlers}
+          hide={hide}
         />
 
         {activeRoomId && (
