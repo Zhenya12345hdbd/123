@@ -3,7 +3,7 @@ import fileIcon from '../image/file.png';
 import voice from '../image/voice.png';
 import smile from '../image/smile.png';
 import EmojiPicker, { Categories } from 'emoji-picker-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 function MessageInput({
   onSend,
@@ -13,9 +13,11 @@ function MessageInput({
   onRemoveSingleFile, // удалить один файл
   pendingFiles,
   isUploading,
+  hide,
 }) {
 
   const [showEmoji, setShowEmoji] = useState(false);
+  const [width, setWidth] = useState(null);
   
   const textareaRef = useRef(null);
 
@@ -23,6 +25,10 @@ function MessageInput({
     setShowEmoji(!showEmoji)
    
   }
+  useEffect(() => {
+    // Выполняется один раз после монтирования компонента
+    setWidth(window.innerWidth);
+  }, []);
 
   const onEmojiClick = (emojiData) => {
     const textarea = textareaRef.current;
@@ -184,7 +190,7 @@ function MessageInput({
                   theme="dark" // Тёмная тема под твой дизайн
                   categories={[Categories.SMILEYS_PEOPLE]}
                   height={80}
-                  width={1025}
+                  width={width}
                 />
               </div>
             )}

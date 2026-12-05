@@ -8,11 +8,12 @@
 
 
 .main{
-    width: 1300px;
+    max-width: 1300px;
+    display: flex;
     margin: auto;
    font-family: 'Lato-Regular';
-    display: flex;
-    height: 1030px;
+   
+    
     
     
 }
@@ -21,6 +22,8 @@
    background: #595757;
 background: linear-gradient(180deg, rgba(89, 87, 87, 1) 0%, rgba(0, 0, 0, 1) 100%);
 padding: 20px;
+min-height: 360px;
+
     
 }
 
@@ -246,7 +249,7 @@ cursor: pointer;
     flex-direction: column;
     padding-top: 20px;
     width: 100%;
-     min-height: 0;
+     
     
     
     
@@ -356,17 +359,21 @@ letter-spacing: 0px;
 .pointer{
     cursor: pointer;
 }
-
+body.no-scroll {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  /* Важно: фиксируем позицию, чтобы страница не «прыгала» при скрытии скроллбара */
+}
 
 .message_area {
   width: 100%;
   flex: 1 1 auto;
-  min-height: 0;
+  
   padding-left: 20px;
   padding-right: 20px;
   overflow-y: auto;
   display: flex;
-  flex-direction: column;
 
 }
 
@@ -391,6 +398,7 @@ letter-spacing: 0px;
 
 .messages{
     width: 900px;
+    
     z-index: 2;
 }
 
@@ -1413,3 +1421,25 @@ letter-spacing: 0px;
 .checkbox{
     display: none;
 }
+.burger{
+    width: 50px;
+    height: 5px;
+    background-color: red;
+    transform: rotate(90deg);
+    position: absolute;
+    left: -20px;
+    top: 300px;
+    display: none;
+}
+
+.main_small_400px{
+        
+        left: 0px;
+  }
+.main_small_more_400{
+        
+        left: -340px;
+}
+
+
+

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import '../main.css';
 import MessageItem from './MessageItem';
+import { useEffect } from 'react';
 
 
 function MessageList({
@@ -13,8 +14,10 @@ function MessageList({
   onLoadOlder,
   selectedIds = [],
   onToggleSelect,
+  swipeHandlers,
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
+  
 
 
   const prevHeightRef = useRef(0);
@@ -22,6 +25,7 @@ function MessageList({
   const prevLastIdRef = useRef(null);
   const prevCountRef = useRef(0);
   const firstRunRef = useRef(true);
+  
 
   const isSelectionMode = selectedIds.length > 0;
 
@@ -29,6 +33,7 @@ function MessageList({
     if (isSelectionMode) return;
     setZoomedMedia(item);
   };
+ 
 
   useLayoutEffect(() => {
     const el = chatRef.current;
@@ -86,12 +91,16 @@ function MessageList({
     }
   };
 
+  
+
   if (!currentUser) return null;
 
   return (
     <>
-      <div ref={chatRef} className="message_area" onScroll={handleScroll}>
-        <div className="messages">
+      <div ref={chatRef} className="message_area"   onScroll={handleScroll}>
+        
+        <div className="messages" {...swipeHandlers}>
+          
           {isLoadingMore && (
             <div style={{ textAlign: 'center', color: '#888', padding: '8px' }}>
               Загрузка истории...

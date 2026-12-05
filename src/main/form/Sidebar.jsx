@@ -7,6 +7,7 @@ import UserCard from './userCard';
 import GroupCard from './group_card';
 import { useLongPress } from '../hooks/useLongPress';
 
+
 function Sidebar({
   onLogout,
   onlineUsers,
@@ -24,9 +25,12 @@ function Sidebar({
   onLeaveGroup,
   onDeleteGroup,
   onOpenGroupInfo,
-  onOpenProfile
+  onOpenProfile,
+  hide,
+  handleBurger,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
+  
   const profileLongPressProps = useLongPress(
   () => {
     onOpenProfile?.();
@@ -70,7 +74,16 @@ function Sidebar({
   
 
   return (
-    <div className="main_small">
+    <>
+    
+    
+    <div
+        className={`burger-overlay ${hide === true ? 'burger-overlay--visible' : ''}`}
+        onClick={handleBurger}
+      />
+      <div className='burger' onClick={handleBurger}>
+          </div>
+    <div  className={`main_small ${hide === true ? 'main_small_400px' : 'main_small_more_400'}`}>
       <div className="main_small_tags">
         <h1>Friends list <span className="tag_list">∧</span></h1>
         <img src={settings} alt="Settings" />
@@ -151,6 +164,7 @@ function Sidebar({
                   count={count}
                   onClientClick={onClientClick}
                   onRemoveFriend={onRemoveFriend}
+                  handleBurger={handleBurger}
                 />
               );
             })
@@ -158,6 +172,7 @@ function Sidebar({
         </div>
       </div>
     </div>
+    </>
   );
 }
 

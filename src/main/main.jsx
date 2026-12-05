@@ -1,4 +1,5 @@
 import './main.css';
+import './media.css';
 import { useRef, useState, useMemo, useEffect } from 'react';
 import ForwardModal from './form/ForwardModal';
 import CreateGroupModal from './form/CreateGroupModal';
@@ -21,6 +22,7 @@ import { fetchFriendRequests } from './api/users';
 import { uploadImage } from './api/upload';
 import { useGroups } from './hooks/useGroups';
 import UserProfileModal from './form/UserProfileModal';
+import { useSwipe } from './hooks/useSwipe';
 
 
 
@@ -38,6 +40,7 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const activeRoomIdRef = useRef(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [showUserProfile, setShowUserProfile] = useState(false);
+  const [hide, setHide] = useState(false)
   
 
   const [currentUser, setCurrentUser] = useState(() =>
@@ -68,6 +71,11 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
     loadOlder,
   } = useChatHistory(currentUser);
   const { groups, loadGroups, isLoadingGroups } = useGroups(currentUser);
+
+  const swipeHandlers = useSwipe({
+    onSwipeRight: () => setHide(true), // свайп вправо — открыть меню
+    onSwipeLeft: () => setHide(false),   // свайп влево — закрыть
+  });
  
 
 
@@ -377,6 +385,10 @@ const handleKickMember = (roomId, targetUserId) => {
     user_id: targetUserId,
   });
 };
+const handleBurger = () => {
+    setHide(!hide);
+    
+  };
 
 
   return (
@@ -399,6 +411,9 @@ const handleKickMember = (roomId, targetUserId) => {
         onLeaveGroup={handleLeaveGroup}
         onOpenGroupInfo={(group) => setSelectedGroupInfo(group)}
         onOpenProfile={() => setShowUserProfile(true)}
+        hide = {hide}
+        handleBurger = {handleBurger}
+        
       />
 
       <div className="main_big">
@@ -434,6 +449,8 @@ const handleKickMember = (roomId, targetUserId) => {
           onDeleteMessage={handleDeleteMessage}
           selectedIds={selectedIds}
           onToggleSelect={toggleSelectMessage}
+          handleBurger = {handleBurger}
+          swipeHandlers = {swipeHandlers}
         />
 
         {activeRoomId && (
@@ -445,6 +462,7 @@ const handleKickMember = (roomId, targetUserId) => {
             onRemoveSingleFile={handleRemoveSingleFile}
             pendingFiles={pendingFiles}
             isUploading={isUploading}
+            hide = {hide}
           />
         )}
             {messageToForward && (

@@ -1,0 +1,50 @@
+@media (max-width: 400px) {
+    .main{
+        width: 400px;
+        min-height: 360px;
+    }
+    .messages{
+        width: 400px;
+    }
+    .main_form{
+        width: 250px;
+    }
+    
+    .search_input{
+        margin-left: 0px;
+    }
+    .search{
+        width: 40px;
+    }
+    .tag_now{
+        display: none;
+    }
+  .main_small{
+        position: fixed;
+        z-index: 21;
+  }
+  .burger{
+    position: fixed;
+    left: -20px;
+    top: 300px;
+    display: block;
+}
+.emoji_table.open{
+    width: 400px;
+}
+.burger-overlay {
+  position: fixed;
+  inset: 0;              /* весь экран */
+  z-index: 20;         /* ПОД сайдбаром, но над остальным контентом */
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;  /* пока невидим — клики проходят сквозь */
+  transition: opacity 0.3s ease;
+}
+
+.burger-overlay--visible {
+  opacity: 1;
+  pointer-events: auto;  /* ловим клики только когда меню открыто */
+}
+
+}

@@ -8,7 +8,8 @@ function UserCard({
   isActive, 
   count, 
   onClientClick, 
-  onRemoveFriend 
+  onRemoveFriend,
+  handleBurger
 }) {
   // Хук вызывается внутри компонента для каждого друга отдельно
   const longPressProps = useLongPress(
@@ -21,6 +22,8 @@ function UserCard({
     () => {
       // Обычный клик (открыть чат)
       onClientClick(u.id, `${u.first_name} ${u.last_name}`);
+      
+
     },
     { delay: 600 }
   );
@@ -37,7 +40,8 @@ function UserCard({
       />
       
       <div className="user_info">
-        <p className="name_full" onClick={() => onClientClick(u.id, `${u.first_name} ${u.last_name}`)}>
+        <p className="name_full" onClick={() => { onClientClick(u.id, `${u.first_name} ${u.last_name}`); handleBurger();
+  }}>
           {u.first_name} {u.last_name}
         </p>
         
