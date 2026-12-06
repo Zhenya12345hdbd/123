@@ -362,12 +362,7 @@ letter-spacing: 0px;
 .pointer{
     cursor: pointer;
 }
-.no-scroll {
-  overflow: hidden;
-  position: fixed;
-  width: 100%;
-  /* Важно: фиксируем позицию, чтобы страница не «прыгала» при скрытии скроллбара */
-}
+
 
 .message_area {
   width: 100%;
