@@ -1,10 +1,10 @@
-@media (max-width: 400px) {
+@media (max-width: 390px) {
     .main{
-        width: 400px;
-        min-height: 360px;
+        width: 390px;
+        min-height: 390px;
     }
     .messages{
-        width: 400px;
+        width: 390px;
     }
     .main_form{
         width: 250px;
@@ -12,6 +12,7 @@
     
     .search_input{
         margin-left: 0px;
+        gap: 15px;
     }
     .search{
         width: 40px;
@@ -30,7 +31,7 @@
     display: block;
 }
 .emoji_table.open{
-    width: 400px;
+    width: 390px;
 }
 .burger-overlay {
   position: fixed;
@@ -45,6 +46,14 @@
 .burger-overlay--visible {
   opacity: 1;
   pointer-events: auto;  /* ловим клики только когда меню открыто */
+}
+.red_point_ding{
+    right: -44px;
+    
+}
+.red_point_three{
+    right: -72px;
+    
 }
 
 }
