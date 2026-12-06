@@ -8,6 +8,7 @@ import GroupCard from './group_card';
 import { useLongPress } from '../hooks/useLongPress';
 
 
+
 function Sidebar({
   onLogout,
   onlineUsers,
