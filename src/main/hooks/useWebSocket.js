@@ -35,6 +35,57 @@ export function useWebSocket({
   useEffect(() => {
     if (!currentUser) return;
 
+        // === МОК (2 тестовых оповещения) ===
+    if (USE_MOCK) {
+      setIsConnected(true);
+
+      const mockIncoming = [
+        {
+          id: Date.now() + 1,
+          type: 'message',
+          from: 11,
+          room_id: 991, // другой чат, чтобы сработал счётчик непрочитанных
+          username: 'Маша Машина',
+          text: 'Первое тестовое оповещение!',
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          is_read: 0,
+          avatar_path: null,
+        },
+        {
+          id: Date.now() + 2,
+          type: 'message',
+          from: 12,
+          room_id: 992,
+          username: 'Иван Иванов',
+          text: 'Второе тестовое оповещение!',
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          is_read: 0,
+          avatar_path: null,
+        },
+      ];
+
+      const t1 = setTimeout(() => {
+        if (String(activeRoomIdRef.current) === String(mockIncoming[0].room_id)) {
+          onMessage(mockIncoming[0]);
+        } else {
+          onUnreadIncrement?.(mockIncoming[0].from);
+        }
+      }, 2000);
+
+      const t2 = setTimeout(() => {
+        if (String(activeRoomIdRef.current) === String(mockIncoming[1].room_id)) {
+          onMessage(mockIncoming[1]);
+        } else {
+          onUnreadIncrement?.(mockIncoming[1].from);
+        }
+      }, 4000);
+
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+
     // === МОК ===
     if (USE_MOCK) {
       setIsConnected(true);

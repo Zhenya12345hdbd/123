@@ -23,6 +23,10 @@ import { uploadImage } from './api/upload';
 import { useGroups } from './hooks/useGroups';
 import UserProfileModal from './form/UserProfileModal';
 import { useSwipe } from './hooks/useSwipe';
+import { Capacitor } from '@capacitor/core';
+import { Badge } from '@capawesome/capacitor-badge';
+import { useFaviconBadge } from './hooks/useFaviconBadge';
+
 
 
 
@@ -104,6 +108,30 @@ const handleBulkDelete = () => {
   });
   clearSelection();
 };
+const totalUnread = Object.values(unreadCounts || {}).reduce(
+  (sum, count) => sum + (Number(count) || 0),
+  0
+);
+useFaviconBadge(totalUnread);
+
+useEffect(() => {
+  // 3. Пишем цифру в самом начале текста вкладки браузера
+  document.title = totalUnread > 0 ? `(${totalUnread}) Чат` : 'Чат';
+
+  // 4. Обновляем бейдж для Android APK / PWA
+  if (Capacitor.isNativePlatform()) {
+    Badge.set({ count: totalUnread }).catch((err) =>
+      console.error('Ошибка установки бейджа:', err)
+    );
+  } else if ('setAppBadge' in navigator) {
+    if (totalUnread > 0) {
+      navigator.setAppBadge(totalUnread).catch(() => {});
+    } else {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  }
+}, [totalUnread]);
+
 
 // Массовая пересылка
 const handleBulkForward = () => {
@@ -433,6 +461,8 @@ const handleBurger = () => {
         clearSelection={clearSelection}
         handleBulkForward={handleBulkForward}
         handleBulkDelete={handleBulkDelete}
+        
+        
         />
 
         <MessageList

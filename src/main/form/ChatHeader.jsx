@@ -26,6 +26,7 @@ function ChatHeader({
   clearSelection,
   handleBulkForward,
   handleBulkDelete,
+  totalUnread
 }) {
   const [query, setQuery] = useState('');
   const [showRequests, setShowRequests] = useState(false);
@@ -185,6 +186,7 @@ function ChatHeader({
           </div>
         )}
       </div>
+
     </div>
   );
 }
