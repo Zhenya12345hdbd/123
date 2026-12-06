@@ -258,13 +258,14 @@ cursor: pointer;
 }
 .small_img{
     width: 15px;
+    height: 15px;
     
-    object-fit: cover;
     
 }
 .search_line{
     display: flex;
     width: 100%;
+    justify-content: space-around;
     flex-direction: row;
     border-bottom: 1px solid #0000003D;
     padding-bottom: 30px;
@@ -276,13 +277,14 @@ cursor: pointer;
 .search_input{
     display: flex;
     flex-direction: row;
-    position: relative;
-    width: 240px;
-    margin-left: 100px;
+    width: 350px;
     align-items: center;
     gap: 22px;
-    
-   
+}
+.found{
+    position: absolute;
+    right: 109px;
+    top: 0px;
 }
 .input_top{
 width: 240px;
@@ -314,6 +316,7 @@ padding-left: 10px;
     justify-content: space-between;
     flex-direction: row;
     
+    
 }
 .tag_now{
     width: 100px;
@@ -330,11 +333,11 @@ padding-left: 10px;
     position: absolute;
 }
 .red_point_ding{
-    right: -63px;
+    right: 27px;
     top: 5px;
 }
 .red_point_three{
-    right: -94px;
+    right: -7px;
     top: 5px;
 }
 .tag_now h1{
@@ -1364,6 +1367,19 @@ letter-spacing: 0px;
     flex-wrap: wrap;
     cursor: pointer;
     
+}
+.icon_ding_dots{
+    height: 100%;
+    position: relative;
+    width: 45px;
+    align-items: center;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    
+}
+.icon_ding_dots img{
+    width: 15px;
 }
 .group_avatar_forvard{
     width: 30px;

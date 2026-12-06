@@ -125,8 +125,8 @@ function ChatHeader({
             </div>
           )}
         </div>
-
-        <img 
+          <div className='icon_ding_dots'>
+             <img 
           src={ding} 
           alt="Ding" 
           className="small_img pointer"
@@ -140,7 +140,10 @@ function ChatHeader({
           <div className="red_point red_point_ding"></div>
         )}
         <img src={three} alt="Three dots" className="small_img pointer" />
-        <div className="red_point red_point_three"></div>
+            <div className="red_point red_point_three"></div>
+          </div>
+       
+        
 
         {/* Выпадающий список поиска */}
         {query.trim() !== '' && (

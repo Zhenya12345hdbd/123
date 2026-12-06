@@ -1,59 +1,81 @@
-@media (max-width: 390px) {
-    .main{
-        width: 390px;
-        min-height: 390px;
-    }
-    .messages{
-        width: 390px;
-    }
-    .main_form{
-        width: 250px;
-    }
+@media (max-width: 480px) {
+  .main {
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .messages {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .main_form {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .search_input {
+    margin-left: 0px;
+    gap: 10px;
+  }
+  .search_line{
+    width: 100%;
+    padding-left: 20px;
+    padding-right: 0px;
+    flex-direction: row;
     
-    .search_input{
-        margin-left: 0px;
-        gap: 15px;
-    }
-    .search{
-        width: 40px;
-    }
-    .tag_now{
-        display: none;
-    }
+  }
+
+  .search {
+    width: auto;
+    min-width: 40px;
+  }
+
+  .tag_now {
+    display: none;
+  }
   .main_small{
         position: fixed;
         z-index: 21;
+        overflow-y: auto;
+        height: 100dvh;
   }
-  .burger{
+  .burger {
     position: fixed;
     left: -20px;
-    top: 300px;
+    top: 50%;
+    transform: translateY(90deg);
     display: block;
-}
-.emoji_table.open{
-    width: 390px;
-}
-.burger-overlay {
-  position: fixed;
-  inset: 0;              /* весь экран */
-  z-index: 20;         /* ПОД сайдбаром, но над остальным контентом */
-  background: rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  pointer-events: none;  /* пока невидим — клики проходят сквозь */
-  transition: opacity 0.3s ease;
-}
+  }
 
-.burger-overlay--visible {
-  opacity: 1;
-  pointer-events: auto;  /* ловим клики только когда меню открыто */
-}
-.red_point_ding{
-    right: -44px;
-    
-}
-.red_point_three{
-    right: -72px;
-    
-}
+  .emoji_table.open {
+    width: 100%;
+    max-width: 100vw;
+    left: 0;
+  }
 
+  .burger-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .burger-overlay--visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .red_point_ding {
+    right: 27px;
+  }
+
+  .red_point_three {
+    right: -6px;
+  }
 }
