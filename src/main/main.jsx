@@ -26,6 +26,7 @@ import { useSwipe } from './hooks/useSwipe';
 import { Capacitor } from '@capacitor/core';
 import { Badge } from '@capawesome/capacitor-badge';
 import { useFaviconBadge } from './hooks/useFaviconBadge';
+import { deleteAccount } from './api/users';
 
 
 
@@ -246,6 +247,22 @@ const handleUserUpdated = (updatedUser) => {
     send({ type: 'handle_request', request_id: requestId, action });
     // Убираем заявку из локального состояния
     setFriendRequests(prev => prev.filter(r => r.request_id !== requestId));
+  };
+    const handleDeleteAccount = async () => {
+    const isConfirmed = window.confirm(
+      'Вы уверены, что хотите удалить аккаунт? Вся ваша переписка будет безвозвратно удалена.'
+    );
+    if (!isConfirmed) return;
+
+    try {
+      await deleteAccount();
+      localStorage.removeItem('chat_user');
+      localStorage.removeItem('chat_token');
+      if (onLogout) onLogout();
+    } catch (err) {
+      console.error(err);
+      alert('Не удалось удалить аккаунт. Попробуйте позже.');
+    }
   };
 
   const { openRoom } = useChatRooms({ currentUser, activeRoomIdRef });
@@ -535,6 +552,7 @@ const handleBurger = () => {
     user={currentUser}
     onClose={() => setShowUserProfile(false)}
     onUserUpdated={handleUserUpdated}
+    handleDeleteAccount={handleDeleteAccount}
   />
 )}
 

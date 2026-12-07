@@ -3,7 +3,7 @@ import userPlaceholder from '../image/photo_user.avif';
 import { API, USE_MOCK } from '../../config';
 import '../main.css';
 
-function UserProfileModal({ user, onClose, onUserUpdated }) {
+function UserProfileModal({ user, onClose, onUserUpdated,handleDeleteAccount }) {
   const [isEditing, setIsEditing] = useState(false);
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
@@ -334,6 +334,9 @@ function UserProfileModal({ user, onClose, onUserUpdated }) {
               >
                 Редактировать профиль
               </button>
+              <button onClick={handleDeleteAccount} className="button_delete_account">
+              Удалить аккаунт
+            </button>
             </>
           )}
         </form>

@@ -46,7 +46,7 @@ function GroupCard({
 
       {/* Долгое нажатие вешаем строго на иконку группы */}
       <div
-        {...avatarLongPressProps}
+        
         onClick={(e) => e.stopPropagation()} // чтобы не сработал двойной клик с родителем
         className="group_avatar"
         title="Удерживайте, чтобы посмотреть участников"
@@ -66,7 +66,7 @@ function GroupCard({
       </div>
 
       <div className="user_info">
-        <p className="name_full">{group.name}</p>
+        <p className="name_full" {...avatarLongPressProps}>{group.name}</p>
         <div className="entered_message">{unreadCount > 0 ? unreadCount : ''}</div>
       </div>
     </div>
