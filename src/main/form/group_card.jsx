@@ -1,29 +1,16 @@
-import { useLongPress } from '../hooks/useLongPress';
 import userPlaceholder from '../image/photo_user.avif';
+import settings from '../image/settings.png';
 
 function GroupCard({
   group,
   isActive,
   unreadCount,
   onClientClick,
-  onOpenGroupInfo, // <-- новый пропс для открытия списка участников
+  onOpenGroupInfo,
   currentUserId,
   onlineUsers = [],
+  handleBurger,
 }) {
-  // Хук привязывается только к иконке группы
-  const avatarLongPressProps = useLongPress(
-    () => {
-      if (!group) return;
-      onOpenGroupInfo?.(group); // открываем модалку с участниками
-    },
-    () => {
-      // Обычный клик по иконке тоже просто открывает чат
-      if (!group) return;
-      onClientClick(group.id, group.name, true);
-    },
-    { delay: 600 }
-  );
-
   if (!group) return null;
 
   const avatars = Array.isArray(group.member_avatars)
@@ -44,10 +31,9 @@ function GroupCard({
     >
       <div className={`tochka ${isAnyoneOnline ? 'online' : 'offline'}`} />
 
-      {/* Долгое нажатие вешаем строго на иконку группы */}
+      {/* Иконка группы (аватарки участников) */}
       <div
-        {...avatarLongPressProps}
-        onClick={(e) => e.stopPropagation()} // чтобы не сработал двойной клик с родителем
+        onClick={(e) => e.stopPropagation()}
         className="group_avatar"
         title="Удерживайте, чтобы посмотреть участников"
       >
@@ -65,8 +51,22 @@ function GroupCard({
         )}
       </div>
 
-      <div className="user_info">
-        <p className="name_full" >{group.name}</p>
+      <div className="user_info group">
+        <p className="name_full" onClick={handleBurger}>{group.name}</p>
+        
+        {/* Кнопка настроек (из удаленной версии) */}
+        <div className='delete'>
+            <img 
+              src={settings} 
+              className='delete_img' 
+              onClick={(e) => {
+                e.stopPropagation(); // Чтобы не открывался чат
+                if (onOpenGroupInfo) onOpenGroupInfo(group);
+              }} 
+              alt="settings"
+            />
+        </div>
+
         <div className="entered_message">{unreadCount > 0 ? unreadCount : ''}</div>
       </div>
     </div>

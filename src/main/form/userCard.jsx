@@ -50,6 +50,7 @@ function UserCard({
         
         <div className='delete'>
           <img
+          className='delete_img'
             src={delet}
             onClick={(e) => {
               e.stopPropagation();

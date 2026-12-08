@@ -4,6 +4,7 @@ import voice from '../image/voice.png';
 import smile from '../image/smile.png';
 import EmojiPicker, { Categories } from 'emoji-picker-react';
 import { useState, useRef, useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 function MessageInput({
   onSend,
@@ -18,9 +19,24 @@ function MessageInput({
 
   const [showEmoji, setShowEmoji] = useState(false);
   const [width, setWidth] = useState(null);
-  
+  const [showAttachModal, setShowAttachModal] = useState(false);
   const textareaRef = useRef(null);
+  const galleryInputRef = useRef(null);
+const fileInputRef = useRef(null);
 
+const handleAttachClick = () => {
+  const isMobileOrApk = Capacitor.isNativePlatform() || window.innerWidth <= 768;
+  if (isMobileOrApk) {
+    setShowAttachModal(true);
+  } else {
+    fileInputRef.current?.click();
+  }
+};
+
+const handleFilesChange = (e) => {
+  onImageSelect?.(e);
+  setShowAttachModal(false);
+};
   const move_emoji = () =>{
     setShowEmoji(!showEmoji)
    
@@ -134,17 +150,31 @@ function MessageInput({
 
       <div className="footer_main">
         {/* accept убран — можно выбирать любые файлы */}
-        <input
-          type="file"
-          multiple
-          onChange={onImageSelect}
-          style={{ display: 'none' }}
-          id="image-input"
-        />
+       <input
+  ref={galleryInputRef}
+  type="file"
+  multiple
+  accept="image/*,video/*"
+  onChange={handleFilesChange}
+  style={{ display: 'none' }}
+/>
 
-        <label htmlFor="image-input" className="pointer" style={{ cursor: 'pointer' }}>
-          <img src={fileIcon} className="footer_img pointer" alt="File" />
-        </label>
+{/* 2. Инпут для любых файлов */}
+<input
+  ref={fileInputRef}
+  type="file"
+  multiple
+  onChange={handleFilesChange}
+  style={{ display: 'none' }}
+/>
+
+<img
+  src={fileIcon}
+  onClick={handleAttachClick}
+  className="footer_img pointer"
+  style={{ cursor: 'pointer' }}
+  alt="File"
+/>
 
         <img src={voice} className="footer_img pointer" alt="Voice" />
 
@@ -194,6 +224,63 @@ function MessageInput({
                 />
               </div>
             )}
+            {showAttachModal && (
+  <div className="modal-overlay" onClick={() => setShowAttachModal(false)}>
+    <div
+      className="forward-modal"
+      onClick={(e) => e.stopPropagation()}
+      style={{ maxWidth: '320px', textAlign: 'center' }}
+    >
+      <div className="forward-header">
+        <h3>Прикрепить</h3>
+        <button
+          type="button"
+          onClick={() => setShowAttachModal(false)}
+          className="close-btn"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
+        <button
+          type="button"
+          onClick={() => galleryInputRef.current?.click()}
+          style={{
+            width: '100%',
+            padding: '12px',
+            borderRadius: '8px',
+            border: 'none',
+            background: '#4ea4f6',
+            color: '#fff',
+            fontSize: '15px',
+            fontWeight: 'bold',
+            cursor: 'pointer',
+          }}
+        >
+          🖼️ Фото или видео
+        </button>
+
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          style={{
+            width: '100%',
+            padding: '12px',
+            borderRadius: '8px',
+            border: 'none',
+            background: '#333',
+            color: '#fff',
+            fontSize: '15px',
+            cursor: 'pointer',
+          }}
+        >
+          📄 Файл / Документ
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       </div>
     </div>
   );
