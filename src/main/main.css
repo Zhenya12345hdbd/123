@@ -100,6 +100,7 @@ cursor: pointer;
     color: red;
 
 }
+
 .name_full{
     position: relative;
 }
@@ -182,13 +183,13 @@ text-transform: uppercase;
     align-items: center;
     justify-content: center;
 }
-.delete img{
+.delete_img{
  width: 15px;
  cursor: pointer;
  transition: width 0.3s ease;
  align-self: center;
 }
-.delete img:hover{
+.delete_img:hover{
  width: 25px;
  cursor: pointer;
 }

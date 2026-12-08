@@ -1,5 +1,5 @@
-import { useLongPress } from '../hooks/useLongPress';
 import userPlaceholder from '../image/photo_user.avif';
+import settings from '../image/settings.png'
 
 function GroupCard({
   group,
@@ -9,20 +9,10 @@ function GroupCard({
   onOpenGroupInfo, // <-- новый пропс для открытия списка участников
   currentUserId,
   onlineUsers = [],
+  handleBurger,
 }) {
   // Хук привязывается только к иконке группы
-  const avatarLongPressProps = useLongPress(
-    () => {
-      if (!group) return;
-      onOpenGroupInfo?.(group); // открываем модалку с участниками
-    },
-    () => {
-      // Обычный клик по иконке тоже просто открывает чат
-      if (!group) return;
-      onClientClick(group.id, group.name, true);
-    },
-    { delay: 600 }
-  );
+ 
 
   if (!group) return null;
 
@@ -65,8 +55,12 @@ function GroupCard({
         )}
       </div>
 
-      <div className="user_info">
-        <p className="name_full" {...avatarLongPressProps}>{group.name}</p>
+      <div className="user_info group">
+        <p className="name_full" onClick={handleBurger}>{group.name}</p>
+        <div className='delete'>
+            <img src={settings} className='delete_img' onClick={() => onOpenGroupInfo?.(group)} />
+        </div>
+        
         <div className="entered_message">{unreadCount > 0 ? unreadCount : ''}</div>
       </div>
     </div>

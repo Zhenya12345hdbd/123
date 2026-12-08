@@ -90,6 +90,9 @@
   width: 100%;
   /* Важно: фиксируем позицию, чтобы страница не «прыгала» при скрытии скроллбара */
 }
+.entered_message{   
+    left:95px;
+}
 }
 @media (max-width: 360px) {
     .search_input {

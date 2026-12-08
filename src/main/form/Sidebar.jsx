@@ -132,6 +132,7 @@ function Sidebar({
                       currentUserId={currentUser?.id}
                       onlineUsers={onlineUsers}
                       onOpenGroupInfo={onOpenGroupInfo}
+                      handleBurger={handleBurger}
                     />
                   );
                 }
