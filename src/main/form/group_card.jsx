@@ -66,7 +66,7 @@ function GroupCard({
       </div>
 
       <div className="user_info">
-        <p className="name_full">{group.name}</p>
+        <p className="name_full" >{group.name}</p>
         <div className="entered_message">{unreadCount > 0 ? unreadCount : ''}</div>
       </div>
     </div>
