@@ -189,6 +189,7 @@ text-transform: uppercase;
  transition: width 0.3s ease;
  align-self: center;
 }
+
 .delete_img:hover{
  width: 25px;
  cursor: pointer;
@@ -1152,7 +1153,17 @@ letter-spacing: 0px;
 
 .modal-overlay {
   position: fixed;
-  inset: 0;
+  
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal-overlay-input {
+  position: fixed;
+inset: 0;
+  
   background: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
@@ -1195,6 +1206,27 @@ background: linear-gradient(180deg, rgba(89, 87, 87, 1) 0%, rgba(0, 0, 0, 1) 100
   color: white;
   border: 1px solid #444;
   box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.forward-modal-input {
+  background: #595757;
+ background: linear-gradient(180deg, rgba(89, 87, 87, 1) 0%, rgba(0, 0, 0, 1) 100%);
+  min-width: 360px;
+  max-width: 90%;
+  padding: 20px;
+  color: white;
+ 
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  align-self: flex-end;
+}
+.photo_video_file{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+}
+.button_input{
+    background-color: #333;
+    padding: 8px 16px;
+    border-radius: 10px;
 }
 
 .forward-header {

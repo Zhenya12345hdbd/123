@@ -21,8 +21,10 @@ function MessageInput({
   const [width, setWidth] = useState(null);
   const [showAttachModal, setShowAttachModal] = useState(false);
   const textareaRef = useRef(null);
-  const galleryInputRef = useRef(null);
-const fileInputRef = useRef(null);
+const photoInputRef = useRef(null);   // 1. Камера (Фото)
+const videoInputRef = useRef(null);   // 2. Камера (Видео)
+const galleryInputRef = useRef(null); // 3. Галерея (Фото + видео)
+const fileInputRef = useRef(null);    // 4. Любой файл / документ
 
 const handleAttachClick = () => {
   const isMobileOrApk = Capacitor.isNativePlatform() || window.innerWidth <= 768;
@@ -151,6 +153,26 @@ const handleFilesChange = (e) => {
       <div className="footer_main">
         {/* accept убран — можно выбирать любые файлы */}
        <input
+  ref={photoInputRef}
+  type="file"
+  accept="image/*"
+  capture="environment"
+  onChange={handleFilesChange}
+  style={{ display: 'none' }}
+/>
+
+{/* 2. Камера — режим ВИДЕО */}
+<input
+  ref={videoInputRef}
+  type="file"
+  accept="video/*"
+  capture="environment"
+  onChange={handleFilesChange}
+  style={{ display: 'none' }}
+/>
+
+{/* 3. Галерея (Фото и видео) */}
+<input
   ref={galleryInputRef}
   type="file"
   multiple
@@ -159,7 +181,7 @@ const handleFilesChange = (e) => {
   style={{ display: 'none' }}
 />
 
-{/* 2. Инпут для любых файлов */}
+{/* 4. Любые файлы */}
 <input
   ref={fileInputRef}
   type="file"
@@ -225,59 +247,49 @@ const handleFilesChange = (e) => {
               </div>
             )}
             {showAttachModal && (
-  <div className="modal-overlay" onClick={() => setShowAttachModal(false)}>
+  <div className="modal-overlay-input" onClick={() => setShowAttachModal(false)}>
     <div
-      className="forward-modal"
+      className="forward-modal-input"
       onClick={(e) => e.stopPropagation()}
       style={{ maxWidth: '320px', textAlign: 'center' }}
     >
       <div className="forward-header">
         <h3>Прикрепить</h3>
-        <button
-          type="button"
-          onClick={() => setShowAttachModal(false)}
-          className="close-btn"
-        >
-          ✕
-        </button>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
-        <button
-          type="button"
-          onClick={() => galleryInputRef.current?.click()}
-          style={{
-            width: '100%',
-            padding: '12px',
-            borderRadius: '8px',
-            border: 'none',
-            background: '#4ea4f6',
-            color: '#fff',
-            fontSize: '15px',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-          }}
-        >
-          🖼️ Фото или видео
-        </button>
+      <div className="photo_video_file">
+  <button
+    className="button_input"
+    type="button"
+    onClick={() => photoInputRef.current?.click()}
+  >
+    Фото
+  </button>
 
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          style={{
-            width: '100%',
-            padding: '12px',
-            borderRadius: '8px',
-            border: 'none',
-            background: '#333',
-            color: '#fff',
-            fontSize: '15px',
-            cursor: 'pointer',
-          }}
-        >
-          📄 Файл / Документ
-        </button>
-      </div>
+  <button
+    className="button_input"
+    type="button"
+    onClick={() => videoInputRef.current?.click()}
+  >
+    Видео
+  </button>
+
+  <button
+    className="button_input"
+    type="button"
+    onClick={() => galleryInputRef.current?.click()}
+  >
+    Галерея
+  </button>
+
+  <button
+    className="button_input"
+    type="button"
+    onClick={() => fileInputRef.current?.click()}
+  >
+    Файл
+  </button>
+</div>
     </div>
   </div>
 )}
