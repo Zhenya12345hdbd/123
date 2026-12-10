@@ -80,6 +80,25 @@ const handleFilesChange = (e) => {
       textarea.value = '';
     }
   };
+  const sendCurrentMessage = async () => {
+  const textarea = textareaRef.current;
+  if (!textarea) return;
+
+  const text = textarea.value.trim();
+  setShowEmoji(false);
+
+  if (pendingFiles.length > 0) {
+    await onImageSend(text);
+    textarea.value = '';
+    return;
+  }
+
+  if (text) {
+    onSend(text);
+    textarea.value = '';
+  }
+};
+
 
   // Определяем превью для файла
   const renderPreview = (file, idx) => {
@@ -200,52 +219,72 @@ const handleFilesChange = (e) => {
 
         <img src={voice} className="footer_img pointer" alt="Voice" />
 
-        <form onSubmit={handleSubmit}>
-          <textarea
-          ref={textareaRef}
-            className="main_form"
-            placeholder={
-              isUploading
-                ? 'Загрузка файлов...'
-                : pendingFiles.length > 0
-                  ? `Нажмите Enter для отправки ${pendingFiles.length} ${pendingFiles.length === 1 ? 'файла' : 'файлов'} и текста...`
-                  : 'Напиши сообщение...'
-            }
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                const text = e.target.value.trim();
-                  setShowEmoji(false)
-                if (pendingFiles.length > 0) {
-                  onImageSend(text);
-                  e.target.value = '';
-                  return;
-                }
+        <form
+  onSubmit={(e) => {
+    e.preventDefault();
+    sendCurrentMessage();
+  }}
+>
+  <textarea
+    ref={textareaRef}
+    className="main_form"
+    placeholder={
+      isUploading
+        ? 'Загрузка файлов...'
+        : pendingFiles.length > 0
+          ? `Нажмите Enter для отправки ${pendingFiles.length} ${
+              pendingFiles.length === 1 ? 'файла' : 'файлов'
+            } и текста...`
+          : 'Напиши сообщение...'
+    }
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendCurrentMessage();
+      }
+    }}
+  ></textarea>
+</form>
 
-                if (text) {
-                  onSend(text);
-                  e.target.value = '';
-                }
-              }
-            }}
-          ></textarea>
-        </form>
+<img src={smile} onClick={move_emoji} className="smile pointer" alt="Smile" />
+{showEmoji && (
+  <div className={`emoji_table ${showEmoji ? 'open' : ''}`}>
+    <EmojiPicker
+      className="my-picker"
+      previewConfig={{ showPreview: false }}
+      searchDisabled={true}
+      onEmojiClick={onEmojiClick}
+      theme="dark"
+      categories={[Categories.SMILEYS_PEOPLE]}
+      height={80}
+      width={width}
+    />
+  </div>
+)}
 
-        <img src={smile} onClick={move_emoji} className="smile pointer" alt="Smile" />
-        {showEmoji && (
-              <div className={`emoji_table ${showEmoji ? 'open' : ''}`}>
-                <EmojiPicker 
-                className="my-picker"
-                  previewConfig={{ showPreview: false }}
-                  searchDisabled={true}
-                  onEmojiClick={onEmojiClick} 
-                  theme="dark" // Тёмная тема под твой дизайн
-                  categories={[Categories.SMILEYS_PEOPLE]}
-                  height={80}
-                  width={width}
-                />
-              </div>
-            )}
+<button
+  type="button"
+  onClick={sendCurrentMessage}
+  disabled={isUploading}
+  style={{
+    background: 'gray',
+    border: 'none',
+    borderRadius: '50%',
+    width: '36px',
+    height: '36px',
+    color: '#fff',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    fontSize: '16px',
+  }}
+  title="Отправить"
+>
+  ➤
+</button>
+
             {showAttachModal && (
   <div className="modal-overlay-input" onClick={() => setShowAttachModal(false)}>
     <div
