@@ -80,6 +80,13 @@
   .red_point_ding {
     right: 27px;
   }
+  .div_all_image {
+  
+    grid-auto-rows: 100px;
+    gap: 4px;
+    width: 200px;
+   
+}
 
   .red_point_three {
     right: -6px;

@@ -4,6 +4,7 @@ import Image from './tipes_file/image';
 import Video from './tipes_file/video';
 import Files from './tipes_file/files';
 import { useRef, useEffect } from 'react';
+import { API } from '../../config';
 
 
 function ImageGrid({ media, onMediaClick }) {
@@ -96,7 +97,19 @@ const onImageLoad = () => {
               idx={idx}
               onImageClick={onMediaClick}
             />
-          ): null
+          ): path.type === 'audio' ? (
+         <audio
+           key={idx}
+           src={
+             path.path?.startsWith('http') || path.path?.startsWith('blob:')
+               ? path.path
+               : `${API.base}${path.path}`
+           }
+           controls
+           preload="metadata"
+           style={{ maxWidth: '250px', height: '38px', margin: '4px 0' }}
+         />
+       ) : null
         ))}
     </div>
   );

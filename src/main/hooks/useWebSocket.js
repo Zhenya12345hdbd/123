@@ -63,6 +63,26 @@ export function useWebSocket({
           avatar_path: null,
         },
       ];
+         const tMockImages = setTimeout(() => {
+        onMessage({
+          id: Date.now() + 555,
+          type: 'file_batch_with_text',
+          from: 11,
+          room_id: activeRoomIdRef.current || 1,
+          username: 'Маша Машина',
+          text: 'Тест сетки из 5 картинок',
+          file_paths: [
+            { path: 'https://picsum.photos', type: 'images', name: 'photo_1.jpg' },
+            { path: 'https://picsum.photos', type: 'images', name: 'photo_2.jpg' },
+            { path: 'https://picsum.photos', type: 'images', name: 'photo_3.jpg' },
+            { path: 'https://picsum.photos', type: 'images', name: 'photo_4.jpg' },
+            { path: 'https://picsum.photos', type: 'images', name: 'photo_5.jpg' },
+          ],
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          is_read: 0,
+          avatar_path: null,
+        });
+      }, 1500);
 
       const t1 = setTimeout(() => {
         if (String(activeRoomIdRef.current) === String(mockIncoming[0].room_id)) {
@@ -273,6 +293,21 @@ export function useWebSocket({
         }, 150);
         return true;
       }
+      if (payload.type === 'file_batch_with_text') {
+  onMessage({
+    id: Date.now() + Math.random(),
+    type: 'file_batch_with_text',
+    from: currentUser.id,
+    room_id: payload.room_id,
+    username: `${currentUser.first_name} ${currentUser.last_name}`,
+    text: payload.text || '',
+    file_paths: payload.file_paths || [],
+    time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+    is_read: 0,
+    avatar_path: currentUser.avatar_path,
+  });
+  return true;
+}
 
      if (payload.type === 'forward_message') {
   setTimeout(() => {
