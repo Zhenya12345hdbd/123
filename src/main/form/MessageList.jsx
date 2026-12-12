@@ -18,15 +18,13 @@ function MessageList({
   hide
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
-  
-
 
   const prevHeightRef = useRef(0);
+  const prevScrollTopRef = useRef(0);
   const prevFirstIdRef = useRef(null);
   const prevLastIdRef = useRef(null);
   const prevCountRef = useRef(0);
   const firstRunRef = useRef(true);
-  
 
   const isSelectionMode = selectedIds.length > 0;
 
@@ -34,12 +32,12 @@ function MessageList({
     if (isSelectionMode) return;
     setZoomedMedia(item);
   };
- 
 
   useLayoutEffect(() => {
     const el = chatRef.current;
     if (!el) return;
     const firstId = messages[0]?.id ?? null;
+
     if (
       prevFirstIdRef.current !== null &&
       firstId !== null &&
@@ -48,10 +46,13 @@ function MessageList({
       Number(firstId) < Number(prevFirstIdRef.current)
     ) {
       const delta = el.scrollHeight - prevHeightRef.current;
-      if (delta > 0) el.scrollTop += delta;
+      if (delta > 0) {
+        el.scrollTop = prevScrollTopRef.current + delta;
+      }
+      prevHeightRef.current = 0;
     }
+
     prevFirstIdRef.current = firstId;
-    prevHeightRef.current = el.scrollHeight;
   }, [messages, chatRef]);
 
   useLayoutEffect(() => {
@@ -59,6 +60,7 @@ function MessageList({
     if (!el) return;
     const lastId = messages[messages.length - 1]?.id ?? null;
     const count = messages.length;
+
     if (firstRunRef.current && count > 0) {
       el.scrollTop = el.scrollHeight;
       firstRunRef.current = false;
@@ -70,6 +72,7 @@ function MessageList({
     ) {
       el.scrollTop = el.scrollHeight;
     }
+
     prevLastIdRef.current = lastId;
     prevCountRef.current = count;
   }, [messages, chatRef]);
@@ -80,6 +83,7 @@ function MessageList({
       prevFirstIdRef.current = null;
       prevLastIdRef.current = null;
       prevHeightRef.current = 0;
+      prevScrollTopRef.current = 0;
       prevCountRef.current = 0;
     }
   }, [messages.length]);
@@ -88,20 +92,18 @@ function MessageList({
     const el = chatRef.current;
     if (!el) return;
     if (el.scrollTop < 60 && hasMore && !isLoadingMore) {
+      prevHeightRef.current = el.scrollHeight;
+      prevScrollTopRef.current = el.scrollTop;
       onLoadOlder?.();
     }
   };
-
-  
 
   if (!currentUser) return null;
 
   return (
     <>
-      <div ref={chatRef}  className={`message_area ${hide === true ? 'no-scroll' : ''}`}   onScroll={handleScroll}>
-        
-        <div className="messages" {...swipeHandlers} >
-          
+      <div ref={chatRef} className={`message_area ${hide === true ? 'no-scroll' : ''}`} onScroll={handleScroll}>
+        <div className="messages" {...swipeHandlers}>
           {isLoadingMore && (
             <div style={{ textAlign: 'center', color: '#888', padding: '8px' }}>
               Загрузка истории...
@@ -129,8 +131,7 @@ function MessageList({
               const isSelected = selectedIds.includes(msg.id);
 
               return (
-               
-                    <MessageItem
+                <MessageItem
                   key={msg.id}
                   msg={msg}
                   isMyMessage={isMyMessage}
@@ -139,17 +140,14 @@ function MessageList({
                   hasText={hasText}
                   onMediaClick={handleMediaClick}
                   isSelectionMode={isSelectionMode}
-                  isSelected={selectedIds.includes(msg.id)}
+                  isSelected={isSelected}
                   onToggleSelect={onToggleSelect}
                 />
-                  
-                
               );
             })
           )}
         </div>
       </div>
- 
 
       {zoomedMedia && (
         <div className="zoom" onClick={() => setZoomedMedia(null)}>

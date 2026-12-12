@@ -11,6 +11,14 @@
     width: 100%;
     max-width: 100%;
   }
+.selection-header{
+  position: fixed;
+ width: 100%;
+  max-width: 480px;
+  top: 0;
+  z-index: 10;
+  
+}
 
   .main_form {
     width: 100%;
