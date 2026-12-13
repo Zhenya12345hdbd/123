@@ -103,6 +103,7 @@ cursor: pointer;
 
 .name_full{
     position: relative;
+    color: white;
 }
 .user_name{
     display: flex;
@@ -1472,7 +1473,7 @@ letter-spacing: 0px;
   background-color: #222;
   border-bottom: 1px solid #333;
   color: #fff;
-  ;
+  
 }
 .display_block{
     display: block;
