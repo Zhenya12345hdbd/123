@@ -5,11 +5,12 @@
     min-height: 100dvh;
     overflow-x: hidden;
   }
-  
+ 
 
   .messages {
     width: 100%;
     max-width: 100%;
+    
   }
 .selection-header{
   position: fixed;
@@ -17,7 +18,7 @@
   max-width: 480px;
   top: 0;
   z-index: 10;
-  
+
 }
 
   .main_form {
@@ -54,7 +55,7 @@
         position: fixed;
         z-index: 21;
         overflow-y: auto;
-        height: 100dvh;
+        height: 106dvh;
   }
   .burger {
     position: fixed;

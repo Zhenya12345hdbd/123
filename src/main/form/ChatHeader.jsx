@@ -67,8 +67,11 @@ function ChatHeader({
     clearSearch();
   };
 
-  return selectedIds.length > 0 ? (
-    <div className="selection-header">
+  return (
+
+  <div>
+    <div className={` ${selectedIds.length > 0 ? 'display_block' : 'display_none'}`}>
+      <div className='selection-header'>
       <button type="button" onClick={clearSelection}>
         ✕ Отмена ({selectedIds.length})
       </button>
@@ -81,7 +84,10 @@ function ChatHeader({
         </button>
       </div>
     </div>
-  ) : (
+
+    </div>
+      
+  
     <div className="search_line">
       <div className="search">
         <div className="tag_now">
@@ -188,7 +194,10 @@ function ChatHeader({
       </div>
 
     </div>
-  );
+    
+  </div>
+    
+      ) 
 }
 
 export default ChatHeader;
