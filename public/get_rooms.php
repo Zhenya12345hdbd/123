@@ -1,5 +1,4 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 require 'db.php';
 require 'auth.php';
@@ -7,9 +6,8 @@ require 'auth.php';
 $me = requireAuth();
 
 try {
-    // 1. Добавили r.user1_id AS creator_id в выборку
     $stmt = $pdo->prepare("
-        SELECT 
+        SELECT DISTINCT
             r.id, 
             r.group_name,
             r.user1_id AS creator_id,
@@ -26,7 +24,6 @@ try {
     $stmt->execute([$me, $me]);
     $groups = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // 2. Запрос первых 4 аватарок участников
     $stmtAvatars = $pdo->prepare("
         SELECT u.avatar_path 
         FROM room_members rm
@@ -36,31 +33,29 @@ try {
         LIMIT 4
     ");
 
-    // 3. Передаём creator_id в итоговый JSON
-    // В get_rooms.php после $stmtAvatars добавьте запрос на получение ID участников:
-$stmtMemberIds = $pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
+    $stmtMemberIds = $pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
 
-// Внутри array_map:
-$result = array_map(function($g) use ($stmtAvatars, $stmtMemberIds) {
-    $stmtAvatars->execute([$g['id']]);
-    $avatars = $stmtAvatars->fetchAll(PDO::FETCH_COLUMN);
+    $result = array_map(function($g) use ($stmtAvatars, $stmtMemberIds) {
+        $stmtAvatars->execute([$g['id']]);
+        $avatars = $stmtAvatars->fetchAll(PDO::FETCH_COLUMN);
 
-    $stmtMemberIds->execute([$g['id']]);
-    $memberIds = array_map('intval', $stmtMemberIds->fetchAll(PDO::FETCH_COLUMN));
+        $stmtMemberIds->execute([$g['id']]);
+        $memberIds = array_map('intval', $stmtMemberIds->fetchAll(PDO::FETCH_COLUMN));
 
-    return [
-        'id' => (int)$g['id'],
-        'name' => $g['group_name'],
-        'creator_id' => (int)$g['creator_id'],
-        'members_count' => (int)$g['total_members'],
-        'members_names' => $g['members_names'],
-        'member_avatars' => $avatars,
-        'member_ids' => $memberIds, // <-- массив ID всех участников группы
-    ];
-}, $groups);
+        return [
+            'id'             => (int)$g['id'],
+            'name'           => $g['group_name'],
+            'creator_id'     => (int)$g['creator_id'],
+            'members_count'  => (int)$g['total_members'],
+            'members_names'  => $g['members_names'],
+            'member_avatars' => $avatars,
+            'member_ids'     => $memberIds,
+        ];
+    }, $groups);
 
     echo json_encode($result, JSON_UNESCAPED_UNICODE);
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log("get_groups error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['error' => 'Ошибка сервера'], JSON_UNESCAPED_UNICODE);
 }

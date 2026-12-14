@@ -27,6 +27,7 @@ import { Capacitor } from '@capacitor/core';
 import { Badge } from '@capawesome/capacitor-badge';
 import { useFaviconBadge } from './hooks/useFaviconBadge';
 import { deleteAccount } from './api/users';
+import ConfirmModal from './form/ConfirmModal';
 
 
 
@@ -46,6 +47,8 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [showUserProfile, setShowUserProfile] = useState(false);
   const [hide, setHide] = useState(false)
+  const [idsToDelete, setIdsToDelete] = useState(null);
+  const [errorModalMessage, setErrorModalMessage] = useState('');
   
 
   const [currentUser, setCurrentUser] = useState(() =>
@@ -56,13 +59,13 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const { users, searchResults, isSearching, search, clearSearch } = useUsers();
   const { unreadCounts, clearForUser, incrementForUser } = useUnreadCounts(currentUser);
 
-  const {
-    pendingFiles,
-    handleImageSelect,
-    handleImageCancel,
-    handleRemoveSingleFile,
-    clear: clearPendingFiles,
-  } = usePendingFiles();
+ const {
+  pendingFiles,
+  handleImageSelect,
+  handleImageCancel,
+  handleRemoveSingleFile,
+  clear: clearPendingFiles,
+} = usePendingFiles((msg) => setErrorModalMessage(msg));
 
   const {
     messages,
@@ -103,12 +106,9 @@ const handleAddGroupMembers = (roomId, memberIds) => {
 };
 // Массовое удаление
 const handleBulkDelete = () => {
-  if (!window.confirm(`Удалить выбранные сообщения (${selectedIds.length})?`)) return;
-  selectedIds.forEach((id) => {
-    send({ type: 'delete_message', message_id: id });
-  });
-  clearSelection();
-};
+  if (selectedIds.length === 0) return;
+  setIdsToDelete([...selectedIds]);
+}
 const totalUnread = Object.values(unreadCounts || {}).reduce(
   (sum, count) => sum + (Number(count) || 0),
   0
@@ -225,9 +225,7 @@ onGroupListUpdated: () => {
   send({ type: 'remove_friend', target_id: friendId });
 };
 const handleDeleteMessage = (msgId) => {
-  if (window.confirm('Удалить это сообщение?')) {
-    send({ type: 'delete_message', message_id: msgId });
-  }
+  setIdsToDelete([msgId]);
 };
 const handleUserUpdated = (updatedUser) => {
   setCurrentUser(updatedUser);
@@ -311,14 +309,19 @@ const handleUserUpdated = (updatedUser) => {
     setIsUploading(true);
 
     const uploaded = [];
-    for (const file of pendingFiles) {
-      try {
-        const data = await uploadImage(file);
-        if (data) uploaded.push(data);
-      } catch (err) {
-        console.error('Ошибка загрузки файла:', file.name, err);
-      }
+for (const file of pendingFiles) {
+  try {
+    const data = await uploadImage(file);
+    if (data?.error) {
+      setErrorModalMessage(`Ошибка загрузки "${file.name}": ${data.error}`);
+    } else if (data) {
+      uploaded.push(data);
     }
+  } catch (err) {
+    console.error('Ошибка загрузки файла:', file.name, err);
+    setErrorModalMessage(err.message || `Не удалось загрузить файл "${file.name}"`);
+  }
+}
 
     setIsUploading(false);
     clearPendingFiles();
@@ -520,6 +523,15 @@ const handleBurger = () => {
         onForward={handleForwardToFriend}
       />
     )}
+    <ConfirmModal
+  isOpen={Boolean(errorModalMessage)}
+  title="Ошибка загрузки"
+  message={errorModalMessage}
+  confirmText="Понятно"
+  cancelText=""
+  onConfirm={() => setErrorModalMessage('')}
+  onClose={() => setErrorModalMessage('')}
+/>
 
         {!activeRoomId && (
           <div style={{ textAlign: 'center', color: '#888', padding: '20px' }}>
@@ -555,6 +567,27 @@ const handleBurger = () => {
     handleDeleteAccount={handleDeleteAccount}
   />
 )}
+<ConfirmModal
+  isOpen={Boolean(idsToDelete)}
+  title={idsToDelete?.length > 1 ? 'Удаление сообщений' : 'Удаление сообщения'}
+  message={
+    idsToDelete?.length > 1
+      ? `Вы действительно хотите удалить выбранные сообщения (${idsToDelete.length})?`
+      : 'Вы действительно хотите удалить это сообщение?'
+  }
+  confirmText="Удалить"
+  cancelText="Отмена"
+  onConfirm={() => {
+    if (idsToDelete) {
+      idsToDelete.forEach((id) => {
+        send({ type: 'delete_message', message_id: id });
+      });
+      clearSelection();
+    }
+    setIdsToDelete(null);
+  }}
+  onClose={() => setIdsToDelete(null)}
+/>
 
       </div>
     </div>

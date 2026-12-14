@@ -4,7 +4,7 @@ import { API } from '../../config';
 import { request } from '../api/request';
 import '../main.css';
 import delet from '../image/delete.png'
-
+import ConfirmModal from './ConfirmModal';
 function GroupInfoModal({
   group,
   currentUserId,
@@ -20,6 +20,7 @@ function GroupInfoModal({
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingMode, setIsAddingMode] = useState(false);
   const [selectedToAdd, setSelectedToAdd] = useState([]);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const isCreator = String(group?.creator_id) === String(currentUserId);
 
@@ -71,24 +72,39 @@ function GroupInfoModal({
   };
 
   const handleKick = (member) => {
-    if (window.confirm(`Удалить ${member.first_name} ${member.last_name} из группы?`)) {
-      onKickMember?.(group.id, member.id);
-      setMembers((prev) => prev.filter((m) => String(m.id) !== String(member.id)));
-    }
+    setConfirmAction({
+      title: 'Исключение из группы',
+      message: `Вы действительно хотите удалить ${member.first_name} ${member.last_name} из группы?`,
+      confirmText: 'Удалить',
+      onConfirm: () => {
+        onKickMember?.(group.id, member.id);
+        setMembers((prev) => prev.filter((m) => String(m.id) !== String(member.id)));
+      },
+    });
   };
 
   const handleDelete = () => {
-    if (window.confirm(`Удалить группу "${group.name}" для всех участников?`)) {
-      onDeleteGroup?.(group.id);
-      onClose();
-    }
+    setConfirmAction({
+      title: 'Удаление группы',
+      message: `Удалить группу "${group.name}" для всех участников?`,
+      confirmText: 'Удалить',
+      onConfirm: () => {
+        onDeleteGroup?.(group.id);
+        onClose();
+      },
+    });
   };
 
   const handleLeave = () => {
-    if (window.confirm(`Выйти из группы "${group.name}"?`)) {
-      onLeaveGroup?.(group.id);
-      onClose();
-    }
+    setConfirmAction({
+      title: 'Выход из группы',
+      message: `Вы действительно хотите выйти из группы "${group.name}"?`,
+      confirmText: 'Выйти',
+      onConfirm: () => {
+        onLeaveGroup?.(group.id);
+        onClose();
+      },
+    });
   };
 
   return (
@@ -257,6 +273,18 @@ function GroupInfoModal({
             </div>
           </>
         )}
+        <ConfirmModal
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message || ''}
+        confirmText={confirmAction?.confirmText || 'Подтвердить'}
+        cancelText="Отмена"
+        onConfirm={() => {
+          confirmAction?.onConfirm?.();
+          setConfirmAction(null);
+        }}
+        onClose={() => setConfirmAction(null)}
+      />
       </div>
     </div>
   );

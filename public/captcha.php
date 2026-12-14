@@ -1,6 +1,5 @@
 <?php
-session_start();
-
+require 'auth.php';
 // 1. Генерируем 5-символьный код (без похожих символов: 0/O, 1/l/I)
 $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 $code = '';

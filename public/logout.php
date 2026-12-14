@@ -1,5 +1,4 @@
 <?php
-session_start();
 require 'db.php';
 
 if (!empty($_SESSION['user_id'])) {

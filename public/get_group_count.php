@@ -47,7 +47,8 @@ try {
 
     echo json_encode($members, JSON_UNESCAPED_UNICODE);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log("get_group_members error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['error' => 'Ошибка сервера: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['error' => 'Ошибка сервера'], JSON_UNESCAPED_UNICODE);
 }

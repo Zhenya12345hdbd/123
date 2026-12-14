@@ -17,8 +17,16 @@ if ($firstName === '' || $lastName === '') {
 }
 
 try {
-    // 1. Получаем текущую аватарку и хеш пароля из БД
-    // (если колонка пароля у вас называется иначе, например password_hash, поправьте название здесь и в UPDATE)
+    // 1. Проверяем, не заняты ли новые имя и фамилия другим пользователем
+    $dupStmt = $pdo->prepare("SELECT id FROM users WHERE first_name = ? AND last_name = ? AND id != ? LIMIT 1");
+    $dupStmt->execute([$firstName, $lastName, $me]);
+    if ($dupStmt->fetch()) {
+        http_response_code(409);
+        echo json_encode(['error' => 'Пользователь с таким именем и фамилией уже существует'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 2. Получаем текущую аватарку и хеш пароля из БД
     $stmt = $pdo->prepare("SELECT avatar_path, password FROM users WHERE id = ?");
     $stmt->execute([$me]);
     $userRow = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -29,10 +37,11 @@ try {
         exit;
     }
 
-    $avatarPath   = $userRow['avatar_path'];
-    $passwordHash = $userRow['password'];
+    $oldAvatarPath = $userRow['avatar_path'];
+    $avatarPath    = $oldAvatarPath;
+    $passwordHash  = $userRow['password'];
 
-    // 2. Если пользователь хочет сменить пароль
+    // 3. Если пользователь хочет сменить пароль — применяем те же строгие правила, что и при регистрации
     if ($newPassword !== '') {
         if ($oldPassword === '') {
             http_response_code(400);
@@ -44,26 +53,37 @@ try {
             echo json_encode(['error' => 'Текущий пароль указан неверно'], JSON_UNESCAPED_UNICODE);
             exit;
         }
-        if (mb_strlen($newPassword) < 6) {
+
+        $passwordPattern = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?`~])[A-Za-z\d!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>\/?`~]{8,}$/';
+        if (!preg_match($passwordPattern, $newPassword)) {
             http_response_code(400);
-            echo json_encode(['error' => 'Новый пароль должен быть не короче 6 символов'], JSON_UNESCAPED_UNICODE);
+            echo json_encode([
+                'error' => 'Новый пароль должен содержать от 8 символов: только английские буквы (заглавную и строчную), цифру и спецсимвол'
+            ], JSON_UNESCAPED_UNICODE);
             exit;
         }
+
         $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
     }
 
-    // 3. Обработка новой аватарки (если выбрана)
+    // 4. Обработка новой аватарки
     if (!empty($_FILES['avatar']['name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
-        $mimeType = mime_content_type($_FILES['avatar']['tmp_name']);
+        $extMap = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+            'image/gif'  => 'gif',
+            'image/avif' => 'avif',
+        ];
+        $mimeType = mime_content_type($_FILES['avatar']['tmp_name']) ?: '';
 
-        if (!in_array($mimeType, $allowedTypes, true)) {
+        if (!isset($extMap[$mimeType]) || !@getimagesize($_FILES['avatar']['tmp_name'])) {
             http_response_code(400);
             echo json_encode(['error' => 'Допустимы только изображения (JPG, PNG, WEBP, GIF, AVIF)'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
-        $ext = pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+        $ext = $extMap[$mimeType];
         $uploadDir = __DIR__ . '/uploads/avatars';
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0755, true);
@@ -74,10 +94,18 @@ try {
 
         if (move_uploaded_file($_FILES['avatar']['tmp_name'], $fullPath)) {
             $avatarPath = '/uploads/avatars/' . $fileName;
+
+            // Удаляем старую аватарку с диска, если она была
+            if ($oldAvatarPath && str_starts_with($oldAvatarPath, '/uploads/avatars/')) {
+                $oldFullPath = __DIR__ . $oldAvatarPath;
+                if (is_file($oldFullPath)) {
+                    @unlink($oldFullPath);
+                }
+            }
         }
     }
 
-    // 4. Сохраняем всё в БД
+    // 5. Сохраняем в БД
     $updateStmt = $pdo->prepare("
         UPDATE users 
         SET first_name = ?, last_name = ?, avatar_path = ?, password = ? 
@@ -95,7 +123,7 @@ try {
         'avatar_path' => $avatarPath,
     ], JSON_UNESCAPED_UNICODE);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log("update_profile: " . $e->getMessage());
     http_response_code(500);
     echo json_encode(['error' => 'Ошибка сохранения профиля'], JSON_UNESCAPED_UNICODE);
