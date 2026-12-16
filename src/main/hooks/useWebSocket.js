@@ -126,111 +126,169 @@ export function useWebSocket({
     }
 
     // === РЕАЛЬНЫЙ WS ===
-    const socket = new WebSocket(WS_URL);
-    socketRef.current = socket;
+        // === РЕАЛЬНЫЙ WS С ВОССТАНОВЛЕНИЕМ ПОСЛЕ СНА ===
+    let isUnmounted = false;
+    let reconnectTimer = null;
+    let pingTimer = null;
 
     const markRead = (roomId) => {
-      socketRef.current?.send(
-        JSON.stringify({ type: 'mark_all_read', room_id: roomId })
-      );
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.send(
+          JSON.stringify({ type: 'mark_all_read', room_id: roomId })
+        );
+      }
     };
 
     const handleIncomingChat = (data) => {
+      const senderId = data.from ?? data.user_id ?? data.sender_id;
       const isActive = String(data.room_id) === String(activeRoomIdRef.current);
-      const fromOther = String(data.from) !== String(currentUser.id);
+      const fromOther = String(senderId) !== String(currentUser.id);
 
       if (isActive) {
         onMessage(data);
         if (fromOther) markRead(data.room_id);
       } else if (fromOther) {
-        const targetKey = data.is_group ? `group_${data.room_id}` : data.from;
-        onUnreadIncrement(targetKey);
+        const targetKey = data.is_group ? `group_${data.room_id}` : String(senderId);
+        if (targetKey && targetKey !== 'undefined') {
+          onUnreadIncrement(targetKey);
+        }
       }
     };
 
-    socket.onopen = () => {
-      setIsConnected(true);
-      socket.send(
-        JSON.stringify({
-          type: 'auth',
-          token: localStorage.getItem('chat_token') || '',
-        })
-      );
-    };
-
-    socket.onmessage = (event) => {
-      let data;
-      try {
-        data = JSON.parse(event.data);
-      } catch (e) {
-        console.error('Ошибка парсинга:', e);
+    const connect = () => {
+      if (isUnmounted) return;
+      if (
+        socketRef.current &&
+        (socketRef.current.readyState === WebSocket.OPEN ||
+          socketRef.current.readyState === WebSocket.CONNECTING)
+      ) {
         return;
       }
 
-      switch (data.type) {
-        case 'message':
-        case 'image_batch':
-        case 'image_batch_with_text':
-        case 'file_batch_with_text':
-          handleIncomingChat(data);
-          break;
+      const socket = new WebSocket(WS_URL);
+      socketRef.current = socket;
 
-        case 'image': {
-          const normalized = {
-            ...data,
-            type: 'image_batch',
-            image_paths: [data.image_path],
-          };
-          handleIncomingChat(normalized);
-          break;
+      socket.onopen = () => {
+        setIsConnected(true);
+        socket.send(
+          JSON.stringify({
+            type: 'auth',
+            token: localStorage.getItem('chat_token') || '',
+          })
+        );
+
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 25000);
+      };
+
+      socket.onmessage = (event) => {
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch (e) {
+          console.error('Ошибка парсинга:', e);
+          return;
         }
-           case 'user_profile_updated':
-          handlersRef.current.onUserProfileUpdated?.(data);
-          break;
-        case 'message_read':
-          onMessage({ ...data, __read: true });
-          break;
 
-        case 'new_friend_request':
-          onNewRequest?.(data);
-          break;
+        switch (data.type) {
+          case 'message':
+          case 'image_batch':
+          case 'image_batch_with_text':
+          case 'file_batch_with_text':
+            handleIncomingChat(data);
+            break;
 
-        case 'request_handled':
-          onRequestHandled?.(data);
-          break;
+          case 'image': {
+            const normalized = {
+              ...data,
+              type: 'image_batch',
+              image_paths: [data.image_path],
+            };
+            handleIncomingChat(normalized);
+            break;
+          }
 
-        case 'message_deleted':
-          onMessage({ type: 'message_deleted', message_id: data.message_id });
-          break;
+          case 'user_profile_updated':
+            handlersRef.current.onUserProfileUpdated?.(data);
+            break;
 
-        case 'friend_list_updated':
-          onFriendListUpdated?.();
-          break;
+          case 'message_read':
+            onMessage({ ...data, __read: true });
+            break;
 
-        case 'group_list_updated':
-          handlersRef.current.onGroupListUpdated?.(data);
-          break;
+          case 'new_friend_request':
+            onNewRequest?.(data);
+            break;
 
-        case 'group_deleted':
-          handlersRef.current.onGroupDeleted?.(data.room_id);
-          break;
+          case 'request_handled':
+            onRequestHandled?.(data);
+            break;
 
-        case 'user_status':
-          onStatus?.({ userId: data.user_id, isOnline: data.is_online });
-          break;
+          case 'message_deleted':
+            onMessage({ type: 'message_deleted', message_id: data.message_id });
+            break;
 
-        default:
-          break;
+          case 'friend_list_updated':
+            handlersRef.current.onFriendListUpdated?.();
+            break;
+
+          case 'group_list_updated':
+            handlersRef.current.onGroupListUpdated?.(data);
+            break;
+
+          case 'group_deleted':
+            handlersRef.current.onGroupDeleted?.(data.room_id);
+            break;
+
+          case 'user_status':
+            onStatus?.({ userId: data.user_id, isOnline: data.is_online });
+            break;
+
+          default:
+            break;
+        }
+      };
+
+      socket.onclose = () => {
+        setIsConnected(false);
+        clearInterval(pingTimer);
+        if (!isUnmounted) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connect, 2000);
+        }
+      };
+
+      socket.onerror = () => {
+        socket.close();
+      };
+    };
+
+    const handleWakeUp = () => {
+      if (!socketRef.current || socketRef.current.readyState === WebSocket.CLOSED) {
+        connect();
       }
     };
 
-    socket.onclose = () => setIsConnected(false);
-    socket.onerror = (err) => console.error('WebSocket Error:', err);
+    connect();
+    window.addEventListener('online', handleWakeUp);
+    window.addEventListener('focus', handleWakeUp);
+    document.addEventListener('visibilitychange', handleWakeUp);
 
     return () => {
-      socket.close();
+      isUnmounted = true;
+      clearTimeout(reconnectTimer);
+      clearInterval(pingTimer);
+      window.removeEventListener('online', handleWakeUp);
+      window.removeEventListener('focus', handleWakeUp);
+      document.removeEventListener('visibilitychange', handleWakeUp);
+      socketRef.current?.close();
     };
   }, [currentUser]);
+
 
   const send = (payload) => {
     if (USE_MOCK) {

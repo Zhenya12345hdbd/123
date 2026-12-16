@@ -28,6 +28,8 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { useFaviconBadge } from './hooks/useFaviconBadge';
 import { deleteAccount } from './api/users';
 import ConfirmModal from './form/ConfirmModal';
+import { API } from '../config';
+import { request } from './api/request';
 
 
 
@@ -84,6 +86,33 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
     onSwipeRight: () => setHide(true), // свайп вправо — открыть меню
     onSwipeLeft: () => setHide(false),   // свайп влево — закрыть
   });
+
+  useEffect(() => {
+  if (!currentUser) return;
+
+  let lastPing = Date.now();
+
+  const handleVisibilityChange = () => {
+    // Срабатывает ровно в тот момент, когда вы кликнули на вкладку или открыли приложение
+    if (document.visibilityState === 'visible') {
+      const now = Date.now();
+      // Не дёргаем сервер чаще, чем раз в 1 минуту при случайном переключении вкладок
+      if (now - lastPing > 60_000) {
+        lastPing = now;
+        request(`${API.base}/ping.php`).catch(() => {
+          // Если сессия всё-таки истекла (например, спустя месяц), можно разлогинить:
+          // onLogout?.();
+        });
+      }
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  return () => {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+  };
+}, [currentUser]);
+
  
 
 
@@ -109,8 +138,15 @@ const handleBulkDelete = () => {
   if (selectedIds.length === 0) return;
   setIdsToDelete([...selectedIds]);
 }
-const totalUnread = Object.values(unreadCounts || {}).reduce(
-  (sum, count) => sum + (Number(count) || 0),
+const validFriendKeys = new Set(friends.map((f) => String(f.id)));
+const validGroupKeys = new Set(groups.map((g) => `group_${g.id}`));
+const totalUnread = Object.entries(unreadCounts || {}).reduce(
+  (sum, [key, count]) => {
+    if (validFriendKeys.has(key) || validGroupKeys.has(key)) {
+      return sum + (Number(count) || 0);
+    }
+    return sum;
+  },
   0
 );
 useFaviconBadge(totalUnread);
@@ -343,17 +379,40 @@ const handleForwardToFriend = (friendId, isGroup = false) => {
   const list = Array.isArray(messageToForward) ? messageToForward : [messageToForward];
   if (list.length === 0) return;
 
-  const forwardedItems = list.map((m) => {
+    const forwardedItems = list.flatMap((m) => {
+    const hasOwnContent =
+      (m.text && m.text.trim() !== '') ||
+      (Array.isArray(m.file_paths) && m.file_paths.length > 0);
+
+    // Если это уже пересланное сообщение без своего текста/файлов — достаём вложенные
+    if (!hasOwnContent && Array.isArray(m.forwarded_messages) && m.forwarded_messages.length > 0) {
+      return m.forwarded_messages.map((nested) => ({
+        id: nested.id,
+        forwarded_from_id: nested.forwarded_from_id ?? nested.from,
+        forwarded_first_name: nested.forwarded_first_name || 'Пользователь',
+        forwarded_last_name: nested.forwarded_last_name || '',
+        forwarded_time: nested.forwarded_time || nested.time || '00:00',
+        text: nested.text || '',
+        file_paths: Array.isArray(nested.file_paths)
+          ? nested.file_paths.filter((f) => f && f.path)
+          : [],
+      }));
+    }
+
     const nameParts = (m.username || 'Пользователь').split(' ');
-    return {
-      id: m.id,
-      forwarded_from_id: m.from,
-      forwarded_first_name: nameParts[0] || 'Пользователь',
-      forwarded_last_name: nameParts.slice(1).join(' ') || '',
-      forwarded_time: m.time || '00:00',
-      text: m.text || '',
-      file_paths: Array.isArray(m.file_paths) ? m.file_paths.filter((f) => f && f.path) : [],
-    };
+    return [
+      {
+        id: m.id,
+        forwarded_from_id: m.from,
+        forwarded_first_name: nameParts[0] || 'Пользователь',
+        forwarded_last_name: nameParts.slice(1).join(' ') || '',
+        forwarded_time: m.time || '00:00',
+        text: m.text || '',
+        file_paths: Array.isArray(m.file_paths)
+          ? m.file_paths.filter((f) => f && f.path)
+          : [],
+      },
+    ];
   });
 
   send({
@@ -365,6 +424,7 @@ const handleForwardToFriend = (friendId, isGroup = false) => {
 
   setMessageToForward(null);
 };
+
  const handleOpenForward = (msg) => {
   setMessageToForward(msg);
 };

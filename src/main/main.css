@@ -22,7 +22,7 @@
    background: #595757;
 background: linear-gradient(180deg, rgba(89, 87, 87, 1) 0%, rgba(0, 0, 0, 1) 100%);
 padding: 20px;
-height: 1066px;
+max-height: 1040px;
 
     
 }
@@ -684,7 +684,7 @@ letter-spacing: 0px;
     max-width: 100%;
     border-radius: 8px;
     overflow: hidden;
-    height: auto;
+    max-height: 270px;
     position: relative;
     
 }
@@ -1512,6 +1512,11 @@ letter-spacing: 0px;
         
         left: -340px;
 }
-
+.align_self_right{
+    align-self: flex-end;
+}
+.align_self_left{
+    align-self: flex-start;
+}
 
 

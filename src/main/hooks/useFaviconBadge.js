@@ -2,42 +2,20 @@ import { useEffect } from 'react';
 
 export function useFaviconBadge(count) {
   useEffect(() => {
-    let link = document.querySelector("link[rel*='icon']");
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
-    }
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
 
-    if (!link.dataset.originalHref && link.href) {
-      link.dataset.originalHref = link.href;
-    }
+    // 1. Всегда рисуем синий фон иконки (даже когда непрочитанных 0)
+    ctx.fillStyle = '#4ea4f6';
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, 2 * Math.PI);
+    ctx.fill();
 
-    if (!count || count <= 0) {
-      if (link.dataset.originalHref) {
-        link.href = link.dataset.originalHref;
-      }
-      return;
-    }
-
-    const drawBadge = (baseImg) => {
-      const size = 64;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-
-      if (baseImg) {
-        ctx.drawImage(baseImg, 0, 0, size, size);
-      } else {
-        // Если картинки нет — рисуем синий фон иконки
-        ctx.fillStyle = '#4ea4f6';
-        ctx.beginPath();
-        ctx.arc(32, 32, 30, 0, 2 * Math.PI);
-        ctx.fill();
-      }
-
-      // Красный кружок с цифрой
+    // 2. Если есть непрочитанные — добавляем красный кружок с цифрой
+    if (count && count > 0) {
       const radius = 22;
       const x = size - radius;
       const y = size - radius;
@@ -52,19 +30,15 @@ export function useFaviconBadge(count) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(count > 99 ? '99' : String(count), x, y + 2);
-
-      link.type = 'image/png';
-      link.href = canvas.toDataURL('image/png');
-    };
-
-    if (link.dataset.originalHref) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => drawBadge(img);
-      img.onerror = () => drawBadge(null); // если favicon.ico нет — всё равно рисуем бейдж!
-      img.src = link.dataset.originalHref;
-    } else {
-      drawBadge(null);
     }
+
+    let link = document.querySelector("link[rel*='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = 'image/png';
+    link.href = canvas.toDataURL('image/png');
   }, [count]);
 }

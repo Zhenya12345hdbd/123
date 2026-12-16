@@ -91,7 +91,7 @@ function MessageItem({
             {itemHasMedia && <ImageGrid media={item.file_paths} onMediaClick={onMediaClick} />}
 
             {itemHasText && (
-              <p className={`text_message }`}>
+              <p className={`text_message ${isMyMessage ? 'align_self_right' : 'align_self_left'} }`}>
                 {item.text}
               </p>
             )}
