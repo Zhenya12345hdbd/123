@@ -61,11 +61,7 @@ function ChatHeader({
     setShowRequests(false); 
   };
 
-  const handleUserClick = (user) => {
-    onClientClick(user.id, `${user.first_name} ${user.last_name}`);
-    setQuery('');
-    clearSearch();
-  };
+
 
   return (
 
@@ -162,7 +158,6 @@ function ChatHeader({
                 <div
                   key={u.id}
                   className="search_result_item"
-                  onClick={() => handleUserClick(u)}
                 >
                   <img
                     src={u.avatar_path || userPlaceholder}

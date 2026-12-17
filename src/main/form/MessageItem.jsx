@@ -77,7 +77,7 @@ function MessageItem({
       const itemHasText = item.text && item.text.trim() !== '';
 
       return (
-        <div className='forward_message_style' key={item.id || idx}>
+        <div className={`${isMyMessage ? 'forward_message_style_right' : 'forward_message_style_left'}`} key={item.id || idx}>
           <div className={`forvated_message ${isMyMessage ? 'margin_right' : 'margin_left'}`}>
             <div>
               <h2 className="name_user">
