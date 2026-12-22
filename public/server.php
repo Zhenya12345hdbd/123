@@ -2,17 +2,42 @@
 require 'vendor/autoload.php';
 require 'db.php';
 
-
 use Ratchet\MessageComponentInterface;
 use Ratchet\ConnectionInterface;
 use Ratchet\WebSocket\WsServer;
 use Ratchet\Http\HttpServer;
 use Ratchet\Server\IoServer;
+use Kreait\Firebase\Factory;
+use Kreait\Firebase\Messaging\CloudMessage;
+use Kreait\Firebase\Messaging\Notification;
 
 class Chat implements MessageComponentInterface {
     protected $clients;
     protected $pdo;
     protected $users;
+    
+        private function sendPushToUser(int $targetUserId, string $title, string $body, array $data = []) {
+        try {
+            $stmt = $this->pdo->prepare("SELECT fcm_token FROM users WHERE id = ?");
+            $stmt->execute([$targetUserId]);
+            $fcmToken = $stmt->fetchColumn();
+
+            if (!$fcmToken) return;
+
+            $factory = (new Factory)->withServiceAccount(__DIR__ . '/firebase-key.json');
+            $messaging = $factory->createMessaging();
+
+            $message = CloudMessage::new()
+                ->toToken($fcmToken)
+                ->withNotification(Notification::create($title, $body))
+                ->withData(array_map('strval', $data));
+
+            $messaging->send($message);
+        } catch (\Throwable $e) {
+            error_log("FCM PUSH ERROR: " . $e->getMessage());
+        }
+    }
+
 
     public function __construct($pdo) {
         $this->clients = new \SplObjectStorage;
@@ -30,12 +55,25 @@ class Chat implements MessageComponentInterface {
         $this->sendOnlineList($conn);
     }
 
+    private function ensureDbConnection() {
+        try {
+            $this->pdo->query('SELECT 1');
+        } catch (\Throwable $e) {
+            require __DIR__ . '/db.php';
+            $this->pdo = $pdo;
+            echo "Переподключение к MySQL выполнено\n";
+        }
+    }
+
     function onMessage(ConnectionInterface $from, $msg) {
+        $this->ensureDbConnection();
+
         if (empty($msg)) return;
         $data = json_decode($msg, true);
 
         error_log("RAW MSG: " . $msg);
         echo "ПОЛУЧЕНО СООБЩЕНИЕ: " . ($data['type'] ?? 'НЕТ ТИПА') . "\n";
+
 
         if (!$data) {
             error_log("JSON PARSE FAILED: " . $msg);
@@ -203,7 +241,7 @@ if (($data['type'] ?? '') === 'send_request') {
             echo "Создана новая заявка (ID: $requestId)\n";
         }
 
-        // 3. Отправляем уведомление получателю
+        // 3. Отправляем уведомление получателю (по WebSocket и через Push)
         if (isset($this->users[$targetId])) {
             $this->users[$targetId]->send(json_encode([
                 'type' => 'new_friend_request',
@@ -214,12 +252,22 @@ if (($data['type'] ?? '') === 'send_request') {
             ]));
             echo "Уведомление отправлено пользователю $targetId\n";
         }
+
+        if (!isset($this->users[$targetId]) || !empty($this->users[$targetId]->in_background)) {
+            $this->sendPushToUser(
+                $targetId,
+                'Новая заявка в друзья',
+                "{$from->username} хочет добавить вас в друзья",
+                ['type' => 'friend_request', 'sender_id' => $from->user_id]
+            );
+        }
     } catch (Exception $e) {
         error_log("Friend request error: " . $e->getMessage());
         echo "ОШИБКА ПРИ СОЗДАНИИ ЗАЯВКИ: " . $e->getMessage() . "\n";
     }
     return;
 }
+
 if (($data['type'] ?? '') === 'forward_message') {
     $targetId          = (int)($data['target_user_id'] ?? 0);
     $isGroup           = (bool)($data['is_group'] ?? false);
@@ -299,18 +347,30 @@ if (($data['type'] ?? '') === 'forward_message') {
             'is_group'           => $isGroup,
         ], JSON_UNESCAPED_UNICODE);
 
+        $pushBody = '↪ Пересланное сообщение';
+
         // 4. Рассылка: всем участникам группы или собеседнику и себе в личке
         if ($isGroup) {
+            $stmtName = $this->pdo->prepare("SELECT group_name FROM rooms WHERE id = ?");
+            $stmtName->execute([$roomId]);
+            $gName = $stmtName->fetchColumn();
+            $groupTitle = !empty($gName) ? "{$from->username} ({$gName})" : $from->username;
+
             $stmtMem = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
             $stmtMem->execute([$roomId]);
             foreach ($stmtMem->fetchAll(PDO::FETCH_COLUMN) as $memberId) {
-                if (isset($this->users[(int)$memberId])) {
-                    $this->users[(int)$memberId]->send($payload);
+                $mId = (int)$memberId;
+                if (isset($this->users[$mId])) {
+                    $this->users[$mId]->send($payload);
+                } elseif ($mId !== $me) {
+                    $this->sendPushToUser($mId, $groupTitle, $pushBody, ['room_id' => $roomId]);
                 }
             }
         } else {
             if (isset($this->users[$targetId])) {
                 $this->users[$targetId]->send($payload);
+            } elseif ($targetId !== $me) {
+                $this->sendPushToUser($targetId, $from->username, $pushBody, ['room_id' => $roomId]);
             }
             $from->send($payload);
         }
@@ -638,8 +698,8 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
 
     if ($text === '' || !$me || !$room_id) return;
 
-    // 1. Получаем данные комнаты из таблицы rooms
-    $stmt = $this->pdo->prepare("SELECT user1_id, user2_id, is_group FROM rooms WHERE id = ?");
+    // 1. Получаем данные комнаты из таблицы rooms (добавили group_name для пушей)
+    $stmt = $this->pdo->prepare("SELECT user1_id, user2_id, is_group, group_name FROM rooms WHERE id = ?");
     $stmt->execute([$room_id]);
     $room = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -649,7 +709,6 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
 
     // 2. Проверяем доступ в зависимости от типа чата
     if ($isGroup) {
-        // Для группы проверяем участие в room_members
         $stmt = $this->pdo->prepare("SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?");
         $stmt->execute([$room_id, $me]);
         if (!$stmt->fetch()) {
@@ -657,7 +716,6 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
             return;
         }
     } else {
-        // Для личного чата проверяем user1_id и user2_id в таблице rooms
         if ((int)$room['user1_id'] !== $me && (int)$room['user2_id'] !== $me) {
             $from->send(json_encode(['type' => 'error', 'text' => 'Нет доступа к личному чату']));
             return;
@@ -688,22 +746,34 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
         $stmt->execute([$room_id]);
         $members = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
+        $groupTitle = !empty($room['group_name']) ? "{$from->username} ({$room['group_name']})" : $from->username;
+
         foreach ($members as $memberId) {
-            if (isset($this->users[(int)$memberId])) {
-                $this->users[(int)$memberId]->send($payload);
+            $mId = (int)$memberId;
+            if (isset($this->users[$mId])) {
+                $this->users[$mId]->send($payload);
+            } elseif ($mId !== $me) {
+                // Если участник группы не в сети — отправляем Push
+                $this->sendPushToUser($mId, $groupTitle, $text, ['room_id' => $room_id]);
             }
         }
     } else {
         // Для личного чата — определяем ID собеседника из user1_id / user2_id
         $to_id = ((int)$room['user1_id'] === $me) ? (int)$room['user2_id'] : (int)$room['user1_id'];
 
-        if ($to_id && isset($this->users[$to_id])) {
-            $this->users[$to_id]->send($payload);
+        if ($to_id) {
+            if (isset($this->users[$to_id])) {
+                $this->users[$to_id]->send($payload);
+            } elseif ($to_id !== $me) {
+                // Если собеседник не в сети — отправляем Push
+                $this->sendPushToUser($to_id, $from->username, $text, ['room_id' => $room_id]);
+            }
         }
         $from->send($payload);
     }
     return;
 }
+
 
 
         // === МАССИВ КАРТИНОК (без текста) ===
@@ -805,7 +875,7 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
 
 
         // === МАССИВ КАРТИНОК + ТЕКСТ ===
-        if (($data['type'] ?? '') === 'image_batch_with_text' && isset($data['room_id'])) {
+if (($data['type'] ?? '') === 'image_batch_with_text' && isset($data['room_id'])) {
     $room_id    = (int)$data['room_id'];
     $imagePaths = $data['image_paths'] ?? [];
     $text       = trim($data['text'] ?? '');
@@ -815,9 +885,9 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
         return;
     }
 
-    // 1. Запрашиваем user1_id, user2_id и is_group
+    // 1. Запрашиваем user1_id, user2_id, is_group и group_name для пушей
     $stmt = $this->pdo->prepare(
-        "SELECT user1_id, user2_id, is_group FROM rooms WHERE id = ?"
+        "SELECT user1_id, user2_id, is_group, group_name FROM rooms WHERE id = ?"
     );
     $stmt->execute([$room_id]);
     $room = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -884,29 +954,41 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
         'is_group'    => $isGroup,
     ]);
 
+    // Текст для Push-уведомления (если есть подпись к фото — показываем её, иначе "📷 Фотография")
+    $pushBody = $text !== '' ? "📷 $text" : '📷 Фотография';
+
     // 4. Рассылка: всем участникам группы или одному собеседнику в личке
     if ($isGroup) {
         $stmt = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
         $stmt->execute([$room_id]);
         $members = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
+        $groupTitle = !empty($room['group_name']) ? "{$from->username} ({$room['group_name']})" : $from->username;
+
         foreach ($members as $memberId) {
-            if (isset($this->users[(int)$memberId])) {
-                $this->users[(int)$memberId]->send($payload);
+            $mId = (int)$memberId;
+            if (isset($this->users[$mId])) {
+                $this->users[$mId]->send($payload);
+            }
+            if ($mId !== $me && (!isset($this->users[$mId]) || !empty($this->users[$mId]->in_background))) {
+                $this->sendPushToUser($mId, $groupTitle, $pushBody, ['room_id' => $room_id]);
             }
         }
     } else {
-        if ($to_id && isset($this->users[$to_id])) {
-            $this->users[$to_id]->send($payload);
+        if ($to_id) {
+            if (isset($this->users[$to_id])) {
+                $this->users[$to_id]->send($payload);
+            }
+            if ($to_id !== $me && (!isset($this->users[$to_id]) || !empty($this->users[$to_id]->in_background))) {
+                $this->sendPushToUser($to_id, $from->username, $pushBody, ['room_id' => $room_id]);
+            }
         }
         $from->send($payload);
     }
     return;
 }
-
-
-        // === ФАЙЛЫ + ТЕКСТ (новый блок) ===
-        if (($data['type'] ?? '') === 'file_batch_with_text' && isset($data['room_id'])) {
+    // === ФАЙЛЫ + ТЕКСТ (новый блок) ===
+if (($data['type'] ?? '') === 'file_batch_with_text' && isset($data['room_id'])) {
     $room_id   = (int)$data['room_id'];
     $filePaths = $data['file_paths'] ?? [];
     $text      = trim($data['text'] ?? '');
@@ -916,9 +998,9 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
         return;
     }
 
-    // 1. Запрашиваем user1_id, user2_id И is_group
+    // 1. Запрашиваем user1_id, user2_id, is_group И group_name для пушей
     $stmt = $this->pdo->prepare(
-        "SELECT user1_id, user2_id, is_group FROM rooms WHERE id = ?"
+        "SELECT user1_id, user2_id, is_group, group_name FROM rooms WHERE id = ?"
     );
     $stmt->execute([$room_id]);
     $room = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -985,25 +1067,51 @@ if (($data['type'] ?? '') === 'message' && isset($data['room_id'])) {
         'is_group'    => $isGroup,
     ]);
 
+    // Формируем красивый текст для Push-уведомления по типу первого файла
+    $pushBody = $text;
+    if ($pushBody === '' && !empty($filePaths)) {
+        $firstType = $filePaths[0]['type'] ?? 'files';
+        $typeLabels = [
+            'images' => '📷 Фотография',
+            'videos' => '🎥 Видеозапись',
+            'audio'  => '🎤 Голосовое сообщение',
+            'files'  => '📄 Документ',
+        ];
+        $pushBody = $typeLabels[$firstType] ?? '📎 Вложение';
+    }
+
     // 4. Рассылка: в группе — всем из room_members, в личке — собеседнику и себе
     if ($isGroup) {
         $stmt = $this->pdo->prepare("SELECT user_id FROM room_members WHERE room_id = ?");
         $stmt->execute([$room_id]);
         $members = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
+        $groupTitle = !empty($room['group_name']) ? "{$from->username} ({$room['group_name']})" : $from->username;
+
         foreach ($members as $memberId) {
-            if (isset($this->users[(int)$memberId])) {
-                $this->users[(int)$memberId]->send($payload);
+            $mId = (int)$memberId;
+            if (isset($this->users[$mId])) {
+                $this->users[$mId]->send($payload);
+            }
+            // Отправляем Push всем участникам группы (кроме отправителя), если приложение свёрнуто/закрыто
+            if ($mId !== $me && (!isset($this->users[$mId]) || !empty($this->users[$mId]->in_background))) {
+                $this->sendPushToUser($mId, $groupTitle, $pushBody, ['room_id' => $room_id]);
             }
         }
     } else {
-        if ($to_id && isset($this->users[$to_id])) {
-            $this->users[$to_id]->send($payload);
+        if ($to_id) {
+            if (isset($this->users[$to_id])) {
+                $this->users[$to_id]->send($payload);
+            }
+            if ($to_id !== $me && (!isset($this->users[$to_id]) || !empty($this->users[$to_id]->in_background))) {
+                $this->sendPushToUser($to_id, $from->username, $pushBody, ['room_id' => $room_id]);
+            }
         }
         $from->send($payload);
     }
     return;
 }
+
 
 
         // === ОБРАБОТКА "ПРОЧИТАНО" ===

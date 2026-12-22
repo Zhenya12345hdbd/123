@@ -1,9 +1,9 @@
 <?php
-// db.php — подключение к MySQL (OpenServer: root без пароля)
-$host = 'MySQL-8.0';
+// db.php — подключение к MySQL на VDS
+$host = '127.0.0.1';
 $dbname = 'chat_db';
-$user = 'root';
-$pass = '';
+$user = 'chat_user';
+$pass = 'Abarov199312!'; // <-- Замени на свой пароль от chat_user
 
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $user, $pass, [

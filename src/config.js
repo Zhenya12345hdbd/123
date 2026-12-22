@@ -1,7 +1,11 @@
 // src/config.js
 
 const API_BASE = process.env.REACT_APP_API_BASE || '';
-const WS_BASE  = process.env.REACT_APP_WS_BASE  || 'ws://localhost:8081';
+
+const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const defaultWsUrl = `${wsProtocol}//${window.location.host}/ws`;
+
+const WS_BASE  = process.env.REACT_APP_WS_BASE || defaultWsUrl;
 
 export const USE_MOCK = process.env.REACT_APP_USE_MOCK === 'true';
 
