@@ -63,26 +63,7 @@ export function useWebSocket({
           avatar_path: null,
         },
       ];
-         const tMockImages = setTimeout(() => {
-        onMessage({
-          id: Date.now() + 555,
-          type: 'file_batch_with_text',
-          from: 11,
-          room_id: activeRoomIdRef.current || 1,
-          username: 'Маша Машина',
-          text: 'Тест сетки из 5 картинок',
-          file_paths: [
-            { path: 'https://picsum.photos', type: 'images', name: 'photo_1.jpg' },
-            { path: 'https://picsum.photos', type: 'images', name: 'photo_2.jpg' },
-            { path: 'https://picsum.photos', type: 'images', name: 'photo_3.jpg' },
-            { path: 'https://picsum.photos', type: 'images', name: 'photo_4.jpg' },
-            { path: 'https://picsum.photos', type: 'images', name: 'photo_5.jpg' },
-          ],
-          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-          is_read: 0,
-          avatar_path: null,
-        });
-      }, 1500);
+
 
       const t1 = setTimeout(() => {
         if (String(activeRoomIdRef.current) === String(mockIncoming[0].room_id)) {
@@ -91,6 +72,7 @@ export function useWebSocket({
           onUnreadIncrement?.(mockIncoming[0].from);
         }
       }, 2000);
+      
 
       const t2 = setTimeout(() => {
         if (String(activeRoomIdRef.current) === String(mockIncoming[1].room_id)) {
@@ -105,6 +87,8 @@ export function useWebSocket({
         clearTimeout(t2);
       };
     }
+
+    
 
     // === МОК ===
     if (USE_MOCK) {
@@ -306,6 +290,7 @@ export function useWebSocket({
         });
         return true;
       }
+      
 
       if (payload.type === 'send_request') {
         setTimeout(() => {
@@ -324,6 +309,7 @@ export function useWebSocket({
         setTimeout(() => handlersRef.current.onGroupListUpdated?.(), 200);
         return true;
       }
+      
 
       if (payload.type === 'delete_group') {
         setTimeout(() => handlersRef.current.onGroupDeleted?.(payload.room_id), 200);

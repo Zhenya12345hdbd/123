@@ -8,8 +8,12 @@ export const MOCK_USERS = [
 ];
 
 // Непрочитанные (как из get_unread_counts.php) — { from_user_id: count }
-export const MOCK_UNREAD = { 2: 3, 11: 1 };
-
+export const MOCK_UNREAD = {
+  2: 3,        // Пётр Петров
+  11: 1,       // Маша Машина
+  group_1: 4,  // Команда разработки (id: 1)
+  group_2: 2,  // Дизайн и UI (id: 2)
+};
 // История сообщений (как из get_history.php)
 export const MOCK_HISTORY = {
   messages: [
@@ -31,7 +35,7 @@ export const MOCK_HISTORY = {
         { mime: 'image/png', name: 'mock.png', path: '/uploads/images/mock.png',
           size: 12345, type: 'images', safe_name: 'mock.png' },
       ],
-    },
+    }
   ],
   has_more: false,
 };

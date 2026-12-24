@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect } from 'react';
 import '../main.css';
 import MessageItem from './MessageItem';
 import { useEffect } from 'react';
+import Request from './request';
 
 
 function MessageList({
@@ -15,7 +16,14 @@ function MessageList({
   selectedIds = [],
   onToggleSelect,
   swipeHandlers,
-  hide
+  hide,
+  activeRoomId,
+  friendRequests,
+  friends,
+  unreadCounts,
+  handleClientClick,
+  handleBurger,
+  groups =[]
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
 
@@ -115,9 +123,18 @@ function MessageList({
             </div>
           )}
 
-          {messages.length === 0 ? (
+          {!activeRoomId ? (
+            <Request
+              friendRequests={friendRequests}
+              friends={friends}
+              groups={groups}
+              unreadCounts={unreadCounts}
+              onSelectFriend={handleClientClick}
+              handleBurger = {handleBurger}
+            />
+          ) : messages.length === 0 ? (
             <div style={{ textAlign: 'center', color: '#888', marginTop: '20px' }}>
-              {isConnected ? 'Начните чат!' : 'Подключение...'}
+              {isConnected ? 'Сообщений пока нет. Напишите первым!' : 'Подключение...'}
             </div>
           ) : (
             messages.map((msg) => {

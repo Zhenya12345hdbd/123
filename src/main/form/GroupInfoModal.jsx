@@ -226,6 +226,7 @@ function GroupInfoModal({
                        
                           <div className='delete'>
                         <img 
+                        className='delete_img'
                           src={delet} 
                           alt="delete" 
                           onClick={() => handleKick(member)}

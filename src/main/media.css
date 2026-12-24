@@ -57,6 +57,10 @@
         overflow-y: auto;
         height: 106dvh;
   }
+  .message_area{
+    padding-left: 0;
+    padding-right: 0;
+  }
   .burger {
     position: fixed;
     left: -20px;

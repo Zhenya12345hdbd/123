@@ -562,6 +562,12 @@ const handleBurger = () => {
           handleBurger = {handleBurger}
           swipeHandlers = {swipeHandlers}
           hide={hide}
+          activeRoomId={activeRoomId}
+          friendRequests = {friendRequests}
+          friends={friends}
+          handleClientClick={handleClientClick}
+          groups={groups}
+          handl
         />
 
         {activeRoomId && (

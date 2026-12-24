@@ -23,7 +23,7 @@ function CreateGroupModal({ friends, onClose, onCreate }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="forward-modal" onClick={e => e.stopPropagation()}>
-        <h3>Создать группу</h3>
+        <h3 className='forward-modal-h3'>Создать группу</h3>
         <input 
           type="text" 
           className="search_user_input" 
