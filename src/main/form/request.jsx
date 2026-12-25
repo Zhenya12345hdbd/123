@@ -37,77 +37,83 @@ function Request({
   const incomingChats = [...unreadFriends, ...unreadGroups];
 
   return (
-    <div className="request">
-      {friendRequests.length > 0 && (
-        <div className="request_fruends_1">
-          <h2 className="text">Заявки в друзья</h2>
-          <div className="request_fruends">
-            {friendRequests.map((req, idx) => (
-              <div
-                key={`${req.request_id || 'req'}_${idx}`}
-                className="request_item"
-                title={req.sender_name}
-                onClick={() => (onSelectRequest ? onSelectRequest(req) : handleBurger?.())}
-              >
-                <img
-                  src={req.sender_avatar || img_profil}
-                  className="request_img_profil"
-                  alt={req.sender_name}
-                />
+    <div className="request_visible">
+      {friendRequests.length > 0 || incomingChats.length > 0 ? (
+        <div className="request">
+          {friendRequests.length > 0 && (
+            <div className="request_fruends_1">
+              <h2 className="text">Заявки в друзья</h2>
+              <div className="request_fruends">
+                {friendRequests.map((req, idx) => (
+                  <div
+                    key={`${req.request_id || 'req'}_${idx}`}
+                    className="request_item"
+                    title={req.sender_name}
+                    onClick={() => (onSelectRequest ? onSelectRequest(req) : handleBurger?.())}
+                  >
+                    <img
+                      src={req.sender_avatar || img_profil}
+                      className="request_img_profil"
+                      alt={req.sender_name}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          )}
 
-      {incomingChats.length > 0 && (
-        <div className="incoming_message_1">
-          <h2 className="text">Входящие сообщения</h2>
-          <div className="incoming_message">
-            {incomingChats.map((chat) => (
-              <div
-                key={chat.uniqueKey}
-                className={`request_item ${chat.isGroup ? 'background_chat_promo' : ''}`}
-                title={`${chat.title} (${chat.unreadCount})`}
-                onClick={() =>
-                  chat.isGroup
-                    ? onSelectFriend?.(chat.id, chat.title, true)
-                    : onSelectFriend?.(chat.id, chat.title)
-                }
-                style={{ position: 'relative', cursor: 'pointer' }}
-              >
-                {chat.isGroup ? (
-                  <div className="group_avatar promo">
-                    {chat.avatars.length > 0 ? (
-                      chat.avatars.map((avatarPath, index) => (
-                        <img
-                          key={index}
-                          src={avatarPath || img_profil}
-                          className="group_avatar_item promo_img"
-                          alt=""
-                        />
-                      ))
+          {incomingChats.length > 0 && (
+            <div className="incoming_message_1">
+              <h2 className="text">Входящие сообщения</h2>
+              <div className="incoming_message">
+                {incomingChats.map((chat) => (
+                  <div
+                    key={chat.uniqueKey}
+                    className={`request_item ${chat.isGroup ? 'background_chat_promo' : ''}`}
+                    title={`${chat.title} (${chat.unreadCount})`}
+                    onClick={() =>
+                      chat.isGroup
+                        ? onSelectFriend?.(chat.id, chat.title, true)
+                        : onSelectFriend?.(chat.id, chat.title)
+                    }
+                    style={{ position: 'relative', cursor: 'pointer' }}
+                  >
+                    {chat.isGroup ? (
+                      <div className="group_avatar promo">
+                        {chat.avatars.length > 0 ? (
+                          chat.avatars.map((avatarPath, index) => (
+                            <img
+                              key={index}
+                              src={avatarPath || img_profil}
+                              className="group_avatar_item promo_img"
+                              alt=""
+                            />
+                          ))
+                        ) : (
+                          <img
+                            src={img_profil}
+                            className="request_img_profil"
+                            alt={chat.title}
+                          />
+                        )}
+                      </div>
                     ) : (
                       <img
-                        src={img_profil}
+                        src={chat.avatar}
                         className="request_img_profil"
                         alt={chat.title}
                       />
                     )}
-                  </div>
-                ) : (
-                  <img
-                    src={chat.avatar}
-                    className="request_img_profil"
-                    alt={chat.title}
-                  />
-                )}
 
-                <span className="request_badge">{chat.unreadCount}</span>
+                    <span className="request_badge">{chat.unreadCount}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
+      ) : (
+        <h1 className="text">Нет оповещений</h1>
       )}
     </div>
   );

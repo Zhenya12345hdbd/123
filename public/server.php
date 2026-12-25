@@ -464,12 +464,18 @@ if (($data['type'] ?? '') === 'remove_friend') {
         $removeFriend($targetId, $from->user_id);
 
         // 3. Уведомляем себя
-        $from->send(json_encode(['type' => 'friend_list_updated']));
+       $from->send(json_encode([
+            'type'      => 'friend_list_updated',
+            'target_id' => $targetId,
+        ]));
         echo "Удален друг $targetId у пользователя {$from->user_id}\n";
 
         // 4. Уведомляем второго пользователя
         if (isset($this->users[$targetId])) {
-            $this->users[$targetId]->send(json_encode(['type' => 'friend_list_updated']));
+           $this->users[$targetId]->send(json_encode([
+                'type'      => 'friend_list_updated',
+                'target_id' => $from->user_id,
+            ]));
             echo "Уведомление об удалении отправлено пользователю $targetId\n";
         }
 

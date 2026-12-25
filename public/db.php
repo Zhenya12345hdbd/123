@@ -1,10 +1,12 @@
 <?php
 // db.php — подключение к MySQL на VDS
-$host = '127.0.0.1';
+/* $host = '127.0.0.1'; */
+$host = 'MySQL-8.0';
 $dbname = 'chat_db';
-$user = 'chat_user';
-$pass = 'Abarov199312!'; // <-- Замени на свой пароль от chat_user
-
+$user = 'root';
+/* $user = 'chat_user'; */
+/* $pass = 'Abarov199312!'; */ // <-- Замени на свой пароль от chat_user
+$pass = '';
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $user, $pass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

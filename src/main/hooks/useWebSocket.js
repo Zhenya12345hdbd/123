@@ -217,9 +217,8 @@ export function useWebSocket({
             break;
 
           case 'friend_list_updated':
-            handlersRef.current.onFriendListUpdated?.();
-            break;
-
+          handlersRef.current.onFriendListUpdated?.(data);
+          break;
           case 'group_list_updated':
             handlersRef.current.onGroupListUpdated?.(data);
             break;

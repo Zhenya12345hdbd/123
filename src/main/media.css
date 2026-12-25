@@ -25,7 +25,9 @@
     width: 100%;
     min-width: 0;
   }
-
+  .request_visible{
+    display: block;
+  }
   .search_input {
     margin-left: 0px;
     

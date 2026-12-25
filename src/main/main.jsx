@@ -3,6 +3,7 @@ import './media.css';
 import { useRef, useState, useMemo, useEffect } from 'react';
 import ForwardModal from './form/ForwardModal';
 import CreateGroupModal from './form/CreateGroupModal';
+import FriendRequestModal from './form/FriendRequestModal';
 
 import Sidebar from './form/Sidebar';
 import MessageInput from './form/MessageInput';
@@ -51,13 +52,15 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
   const [hide, setHide] = useState(false)
   const [idsToDelete, setIdsToDelete] = useState(null);
   const [errorModalMessage, setErrorModalMessage] = useState('');
+  const [selectedRequest, setSelectedRequest] = useState(null);
+
   
 
   const [currentUser, setCurrentUser] = useState(() =>
   JSON.parse(localStorage.getItem('chat_user') || 'null')
 );
 
-  const { friends, isLoading: isLoadingFriends, loadFriends } = useFriends(currentUser);
+  const { friends, isLoading: isLoadingFriends, loadFriends, setFriends } = useFriends(currentUser);
   const { users, searchResults, isSearching, search, clearSearch } = useUsers();
   const { unreadCounts, clearForUser, incrementForUser } = useUnreadCounts(currentUser);
 
@@ -114,6 +117,21 @@ const [selectedGroupInfo, setSelectedGroupInfo] = useState(null);
 }, [currentUser]);
 
  
+const closeChatWithUser = (targetUserId) => {
+  if (!targetUserId) return;
+
+  // Проверяем, что открыт именно личный чат (не группа — у групп нет совпадения по user_id среди друзей, или можно проверить !groups.some(g => g.id === activeChatId))
+  const isGroupOpen = groups.some((g) => String(g.id) === String(activeChatId));
+  if (!isGroupOpen && String(activeChatId) === String(targetUserId)) {
+    setActiveChatId(null);
+    setActiveChatName('');
+    setActiveRoomId(null);
+    activeRoomIdRef.current = null;
+    setRoomId(null);
+    setInitial([], false);
+    setSelectedIds([]);
+  }
+};
 
 
 const toggleSelectMessage = (msgId) => {
@@ -233,9 +251,11 @@ const handleBulkForward = () => {
   }
 },
 
-onFriendListUpdated: () => {
-  console.log('Сервер сообщил об обновлении списка друзей (для того, кто принял)');
-  loadFriends(); // Перезапрашиваем друзей
+onFriendListUpdated: (data) => {
+  loadFriends();
+  if (data?.target_id) {
+    closeChatWithUser(data.target_id);
+  }
 },
 onGroupListUpdated: () => {
       console.log('Запускаем loadGroups()');
@@ -257,8 +277,10 @@ onGroupListUpdated: () => {
   const sendFriendRequest = (targetId) => {
     send({ type: 'send_request', target_id: targetId });
   };
-  const handleRemoveFriend = (friendId) => {
+ const handleRemoveFriend = (friendId) => {
   send({ type: 'remove_friend', target_id: friendId });
+  setFriends((prev) => prev.filter((f) => String(f.id) !== String(friendId)));
+  closeChatWithUser(friendId);
 };
 const handleDeleteMessage = (msgId) => {
   setIdsToDelete([msgId]);
@@ -567,7 +589,7 @@ const handleBurger = () => {
           friends={friends}
           handleClientClick={handleClientClick}
           groups={groups}
-          handl
+          onSelectRequest={(req) => setSelectedRequest(req)}
         />
 
         {activeRoomId && (
@@ -625,35 +647,42 @@ const handleBurger = () => {
           onAddMembers={handleAddGroupMembers}
         />
           )}
+          {selectedRequest && (
+            <FriendRequestModal
+              request={selectedRequest}
+              onClose={() => setSelectedRequest(null)}
+              onAction={handleRequestAction}
+            />
+          )}
           {showUserProfile && (
-  <UserProfileModal
-    user={currentUser}
-    onClose={() => setShowUserProfile(false)}
-    onUserUpdated={handleUserUpdated}
-    handleDeleteAccount={handleDeleteAccount}
-  />
-)}
-<ConfirmModal
-  isOpen={Boolean(idsToDelete)}
-  title={idsToDelete?.length > 1 ? 'Удаление сообщений' : 'Удаление сообщения'}
-  message={
-    idsToDelete?.length > 1
-      ? `Вы действительно хотите удалить выбранные сообщения (${idsToDelete.length})?`
-      : 'Вы действительно хотите удалить это сообщение?'
-  }
-  confirmText="Удалить"
-  cancelText="Отмена"
-  onConfirm={() => {
-    if (idsToDelete) {
-      idsToDelete.forEach((id) => {
-        send({ type: 'delete_message', message_id: id });
-      });
-      clearSelection();
-    }
-    setIdsToDelete(null);
-  }}
-  onClose={() => setIdsToDelete(null)}
-/>
+            <UserProfileModal
+              user={currentUser}
+              onClose={() => setShowUserProfile(false)}
+              onUserUpdated={handleUserUpdated}
+              handleDeleteAccount={handleDeleteAccount}
+            />
+          )}
+          <ConfirmModal
+            isOpen={Boolean(idsToDelete)}
+            title={idsToDelete?.length > 1 ? 'Удаление сообщений' : 'Удаление сообщения'}
+            message={
+              idsToDelete?.length > 1
+                ? `Вы действительно хотите удалить выбранные сообщения (${idsToDelete.length})?`
+                : 'Вы действительно хотите удалить это сообщение?'
+            }
+            confirmText="Удалить"
+            cancelText="Отмена"
+            onConfirm={() => {
+              if (idsToDelete) {
+                idsToDelete.forEach((id) => {
+                  send({ type: 'delete_message', message_id: id });
+                });
+                clearSelection();
+              }
+              setIdsToDelete(null);
+            }}
+            onClose={() => setIdsToDelete(null)}
+          />
 
       </div>
     </div>

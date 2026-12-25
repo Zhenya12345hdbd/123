@@ -23,7 +23,8 @@ function MessageList({
   unreadCounts,
   handleClientClick,
   handleBurger,
-  groups =[]
+  groups =[],
+  onSelectRequest,
 }) {
   const [zoomedMedia, setZoomedMedia] = useState(null);
 
@@ -131,6 +132,8 @@ function MessageList({
               unreadCounts={unreadCounts}
               onSelectFriend={handleClientClick}
               handleBurger = {handleBurger}
+              onSelectRequest={onSelectRequest}
+
             />
           ) : messages.length === 0 ? (
             <div style={{ textAlign: 'center', color: '#888', marginTop: '20px' }}>

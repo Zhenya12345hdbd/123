@@ -1,8 +1,10 @@
+.request_visible{
+  display: none;
+}
 .request{
     width: 100%;
     display: flex;
-    flex-direction:column;
-    
+    flex-direction:column;  
 }
 @keyframes smoothGlow {
   0%, 100% {
@@ -80,4 +82,18 @@
 }
 .background_chat_promo{
     animation: smoothGlow 3.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.text{
+      color: #B5B5B5;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 100%;
+    letter-spacing: 0px;
+    margin-top: 20px;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .request_visible{
+    display: block;
+  }
 }
