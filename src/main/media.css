@@ -20,6 +20,15 @@
   z-index: 10;
 
 }
+.message_user{
+  max-width: 320px;
+}
+.text_message{
+   overflow-wrap: anywhere;
+  word-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
 
   .main_form {
     width: 100%;

@@ -14,6 +14,7 @@ function MessageItem({
   isSelected,
   onToggleSelect,
 }) {
+
   const longPressProps = useLongPress(
     () => {
       if (!isSystem) onToggleSelect?.(msg.id);
@@ -23,6 +24,43 @@ function MessageItem({
     },
     { delay: 500 }
   );
+
+  const URL_REGEX = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
+
+function renderMessageWithLinks(text) {
+  if (!text) return null;
+
+  const parts = String(text).split(URL_REGEX);
+
+  return parts.map((part, index) => {
+    if (part.match(URL_REGEX)) {
+      const href = part.startsWith('http://') || part.startsWith('https://')
+        ? part
+        : `https://${part}`;
+
+      return (
+        <a
+          key={index}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="chat-link"
+          onClick={(e) => {
+            e.stopPropagation(); // чтобы клик по ссылке не выделял само сообщение
+            if (window.Capacitor?.isNativePlatform()) {
+              e.preventDefault();
+              window.open(href, '_system');
+            }
+          }}
+        >
+          {part}
+        </a>
+      );
+    }
+
+    return part;
+  });
+}
 
   return (
     <div
@@ -105,7 +143,7 @@ function MessageItem({
       {hasMedia && <ImageGrid media={msg.file_paths} onMediaClick={onMediaClick} />}
 
       {hasText && (
-        <p className={`text_message ${isMyMessage ? 'margin_right' : ''}`}>{msg.text}</p>
+        <p className={`text_message ${isMyMessage ? 'margin_right' : ''}`}>{renderMessageWithLinks(msg.text)}</p>
       )}
     </div>
   )}

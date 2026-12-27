@@ -1526,3 +1526,16 @@ letter-spacing: 0px;
 }
 
 
+
+.chat-link {
+  color: #3390ec;
+  text-decoration: underline;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.chat-link:hover {
+  opacity: 0.85;
+}
+
+

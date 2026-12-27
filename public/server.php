@@ -215,42 +215,52 @@ if (($data['type'] ?? '') === 'add_group_members') {
 
 if (($data['type'] ?? '') === 'send_request') {
     $targetId = (int)($data['target_id'] ?? 0);
-    if (!$targetId || $targetId === $from->user_id) return;
+    $me       = (int)$from->user_id;
+    if (!$targetId || !$me || $targetId === $me) return;
 
     try {
-        // 1. Ищем ЛЮБУЮ заявку между этими пользователями (без фильтра по статусу)
-        $stmt = $this->pdo->prepare("SELECT id, status FROM friend_requests WHERE sender_id = ? AND receiver_id = ?");
-        $stmt->execute([$from->user_id, $targetId]);
-        $existing = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($existing) {
-            $requestId = (int)$existing['id'];
-            
-            // Если заявка уже была (например, отклонена), возвращаем её в статус pending
-            if ($existing['status'] !== 'pending') {
-                $this->pdo->prepare("UPDATE friend_requests SET status = 'pending', created_at = NOW() WHERE id = ?")->execute([$requestId]);
-                echo "Обновлен статус старой заявки (ID: $requestId) на pending\n";
-            } else {
-                echo "Заявка уже существует (ID: $requestId). Отправляем уведомление повторно.\n";
+        // 1. Проверяем, не являются ли пользователи уже друзьями
+        $stmtFriends = $this->pdo->prepare("SELECT friends FROM users WHERE id = ?");
+        $stmtFriends->execute([$me]);
+        $friendsJson = $stmtFriends->fetchColumn();
+        if ($friendsJson) {
+            $friendsList = json_decode($friendsJson, true);
+            if (is_array($friendsList) && in_array($targetId, array_map('intval', $friendsList), true)) {
+                return;
             }
-        } else {
-            // 2. Если заявки вообще нет — создаем новую
-            $stmt = $this->pdo->prepare("INSERT INTO friend_requests (sender_id, receiver_id) VALUES (?, ?)");
-            $stmt->execute([$from->user_id, $targetId]);
-            $requestId = (int)$this->pdo->lastInsertId();
-            echo "Создана новая заявка (ID: $requestId)\n";
         }
 
-        // 3. Отправляем уведомление получателю (по WebSocket и через Push)
+        // 2. Проверяем, нет ли уже активной заявки (pending) в любую сторону
+        $stmtCheck = $this->pdo->prepare("
+            SELECT id FROM friend_requests 
+            WHERE status = 'pending' 
+              AND ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))
+            LIMIT 1
+        ");
+        $stmtCheck->execute([$me, $targetId, $targetId, $me]);
+        if ($stmtCheck->fetch()) {
+            return; // Активная заявка уже висит — дубль не создаём
+        }
+
+        // 3. Удаляем старые завершённые заявки (rejected/accepted) между ними и создаём новую
+        $this->pdo->prepare("
+            DELETE FROM friend_requests 
+            WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+        ")->execute([$me, $targetId, $targetId, $me]);
+
+        $stmtIns = $this->pdo->prepare("INSERT INTO friend_requests (sender_id, receiver_id, status) VALUES (?, ?, 'pending')");
+        $stmtIns->execute([$me, $targetId]);
+        $requestId = (int)$this->pdo->lastInsertId();
+
+        // 4. Отправляем уведомление получателю
         if (isset($this->users[$targetId])) {
             $this->users[$targetId]->send(json_encode([
-                'type' => 'new_friend_request',
-                'sender_id' => $from->user_id,
-                'sender_name' => $from->username,
+                'type'          => 'new_friend_request',
+                'sender_id'     => $me,
+                'sender_name'   => $from->username,
                 'sender_avatar' => $from->avatar_path,
-                'request_id' => $requestId,
+                'request_id'    => $requestId,
             ]));
-            echo "Уведомление отправлено пользователю $targetId\n";
         }
 
         if (!isset($this->users[$targetId]) || !empty($this->users[$targetId]->in_background)) {
@@ -258,15 +268,15 @@ if (($data['type'] ?? '') === 'send_request') {
                 $targetId,
                 'Новая заявка в друзья',
                 "{$from->username} хочет добавить вас в друзья",
-                ['type' => 'friend_request', 'sender_id' => $from->user_id]
+                ['type' => 'friend_request', 'sender_id' => $me]
             );
         }
     } catch (Exception $e) {
         error_log("Friend request error: " . $e->getMessage());
-        echo "ОШИБКА ПРИ СОЗДАНИИ ЗАЯВКИ: " . $e->getMessage() . "\n";
     }
     return;
 }
+
 
 if (($data['type'] ?? '') === 'forward_message') {
     $targetId          = (int)($data['target_user_id'] ?? 0);

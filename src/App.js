@@ -5,8 +5,11 @@ import { App as CapApp } from '@capacitor/app';
 import LoginForm from './main/form/form';
 import Main from './main/main';
 
-/* const API_BASE = 'https://messa.work.gd/'; */
-const API_BASE = 'https://project/';
+// true = автономный локальный мок (без сети, обновлений и пушей)
+// false = боевой сервер https://messa.work.gd
+const IS_MOCK_MODE = false;
+const API_BASE = 'https://messa.work.gd';
+
 function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -18,9 +21,9 @@ function App() {
     setIsLoading(false);
   }, []);
 
-  // 1. Проверка обновлений APK при старте
+  // 1. Проверка обновлений APK при старте (только в боевом режиме)
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (IS_MOCK_MODE || !Capacitor.isNativePlatform()) return;
 
     const checkAppUpdate = async () => {
       try {
@@ -45,9 +48,14 @@ function App() {
     checkAppUpdate();
   }, []);
 
-  // 2. Регистрация Push-уведомлений с передачей токена авторизации для requireAuth()
+  // 2. Регистрация Push-уведомлений (только в боевом режиме)
   useEffect(() => {
-    if (!currentUser || !Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('PushNotifications')) {
+    if (
+      IS_MOCK_MODE ||
+      !currentUser ||
+      !Capacitor.isNativePlatform() ||
+      !Capacitor.isPluginAvailable('PushNotifications')
+    ) {
       return;
     }
 

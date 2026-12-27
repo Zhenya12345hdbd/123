@@ -240,8 +240,21 @@ const handleBulkForward = () => {
     },
     // 2. ДОБАВЛЯЕМ КОЛБЭКИ ДЛЯ ДРУЗЕЙ
     onNewRequest: (data) => {
-      setFriendRequests((prev) => [...prev, data]);
-    },
+  setFriendRequests((prev) => {
+    const exists = prev.some(
+      (req) =>
+        String(req.sender_id) === String(data.sender_id) ||
+        (data.request_id && String(req.request_id) === String(data.request_id))
+    );
+    if (exists) {
+      return prev.map((req) =>
+        String(req.sender_id) === String(data.sender_id) ? { ...req, ...data } : req
+      );
+    }
+    return [data, ...prev];
+  });
+},
+
     onRequestHandled: (data) => {
          if (data.action === 'accept') {
     loadFriends(); 
